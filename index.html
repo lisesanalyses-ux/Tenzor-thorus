@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Torus Tonnetz Synth – Relaxační melodie &amp; Originální mřížka</title>
+  <title>Torus Tonnetz Synth – Přesné rozložení &amp; Relaxační melodie</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #0b0e14;
+      background-color: #0b0f17;
       color: #e2e8f0;
       min-height: 100vh;
       display: flex;
@@ -16,63 +16,71 @@
       align-items: center;
       padding: 16px;
     }
-    .container { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 14px; }
+    .container { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
     .legend-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; font-size: 0.82rem; color: #cbd5e1; padding: 0 4px;
+      gap: 10px; font-size: 0.84rem; color: #cbd5e1; padding: 0 4px;
     }
-    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
     .dot.active { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
     .dot.major { background: #eab308; box-shadow: 0 0 8px #eab308; }
     .dot.minor { background: #a855f7; box-shadow: 0 0 8px #a855f7; }
+
     .grid-card {
-      background: #121722; border: 1px solid #1e293b; border-radius: 16px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      background: #121824; border: 1px solid #1e293b; border-radius: 16px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
     }
+    .chord-readout {
+      min-height: 24px; font-size: 0.96rem; font-weight: 600; color: #cbd5e1; padding-left: 2px;
+    }
+    .chord-readout .major-txt { color: #facc15; }
+    .chord-readout .minor-txt { color: #c084fc; }
+    .chord-readout .note-txt { color: #38bdf8; }
+
     .canvas-box {
-      position: relative; width: 100%; height: 360px; border-radius: 12px;
-      overflow: hidden; background: #0d121b; border: 1px solid #1e293b;
+      position: relative; width: 100%; height: 340px; border-radius: 12px;
+      overflow: hidden; background: #0d131f; border: 1px solid #1e293b;
     }
     canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
-    .chord-readout {
-      position: absolute; top: 12px; left: 14px; font-size: 0.92rem; font-weight: 600;
-      color: #f8fafc; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.8);
-    }
-    .chord-readout span.major-txt { color: #facc15; }
-    .chord-readout span.minor-txt { color: #c084fc; }
+
     .grid-footer {
-      font-size: 0.76rem; color: #94a3b8; display: flex; justify-content: space-between;
-      flex-wrap: wrap; gap: 6px; padding: 0 4px;
+      font-size: 0.78rem; color: #94a3b8; display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 6px; padding: 0 2px;
     }
+
     .controls-card {
-      background: #121722; border: 1px solid #1e293b; border-radius: 16px;
-      padding: 14px 16px; display: flex; flex-direction: column; gap: 14px;
+      background: #121824; border: 1px solid #1e293b; border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
     }
     .control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .sliders-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .sliders-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
     @media (max-width: 600px) { .control-row, .sliders-row { grid-template-columns: 1fr; } }
+
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field label {
-      font-size: 0.8rem; color: #94a3b8;
-      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: space-between; align-items: center;
     }
-    .field label span.val { color: #38bdf8; font-weight: 600; }
+    .field label .val { color: #38bdf8; font-weight: 600; }
+
     select, button.action-btn {
       background: #1a2232; color: #f8fafc; border: 1px solid #2d3a52; border-radius: 10px;
       padding: 10px 12px; font-size: 0.88rem; font-family: inherit; cursor: pointer; transition: all 0.15s ease;
     }
     select:hover, button.action-btn:hover { border-color: #38bdf8; }
+
     input[type="range"] {
       width: 100%; accent-color: #38bdf8; background: #1a2232;
       height: 6px; border-radius: 999px; cursor: pointer;
     }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .btn-row button { flex: 1; min-width: 120px; font-weight: 600; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn-row button { flex: 1; min-width: 130px; font-weight: 600; }
+    .btn-play { background: #38bdf8 !important; color: #090d16 !important; border-color: #38bdf8 !important; }
+    .btn-stop { background: #1e293b !important; color: #e2e8f0 !important; }
     .btn-active { background: #0284c7 !important; border-color: #38bdf8 !important; color: #ffffff !important; }
-    .btn-melody { background: #1e1b4b !important; border-color: #6366f1 !important; color: #c7d2fe !important; }
-    .btn-melody.playing { background: #4f46e5 !important; color: #ffffff !important; }
+
     .toggles { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 2px; }
     .toggle-lbl { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: #cbd5e1; cursor: pointer; user-select: none; }
     .toggle-lbl input { width: 16px; height: 16px; accent-color: #38bdf8; }
@@ -86,22 +94,31 @@
         <div class="legend-item"><span class="dot major"></span> Durový trojzvuk</div>
         <div class="legend-item"><span class="dot minor"></span> Mollový trojzvuk</div>
       </div>
-      <div id="tuning-indicator" style="color:#64748b; font-size:0.78rem;">432 Hz • Čistá harmonie</div>
+      <div id="status-text" style="color:#64748b; font-size:0.8rem;">Připraveno ke hře</div>
     </div>
 
     <div class="grid-card">
+      <div id="chord-readout" class="chord-readout">Klikněte na tón nebo zlatý/fialový kroužek akordu</div>
       <div class="canvas-box">
         <canvas id="tonnetz-canvas"></canvas>
-        <div id="chord-readout" class="chord-readout"></div>
       </div>
       <div class="grid-footer">
-        <span>Kvinty (→) &bull; Velké tercie (↘) &bull; Malé tercie (↙) &bull; Klávesy A–L</span>
-        <span>Klikněte na uzel nebo doprostřed trojúhelníku</span>
+        <span>Kvinty (→) &bull; Velké tercie (↘) &bull; Malé tercie (↗)</span>
+        <span>Klávesy A–L</span>
       </div>
     </div>
 
     <div class="controls-card">
       <div class="control-row">
+        <div class="field">
+          <label for="melody-select">Relaxační melodie</label>
+          <select id="melody-select">
+            <option value="vecerni_klid">Večerní klid (C dur – a moll – F dur – G dur)</option>
+            <option value="zrcadlo_d_ab">Zrcadlo D–A♭ (D dur – h moll – G dur – e moll)</option>
+            <option value="krystal_arpeggio">Křišťálové arpeggio (Rozklady kvint a tercií)</option>
+            <option value="ticha_reka">Tichá řeka (C dur – D dur – e moll – G dur)</option>
+          </select>
+        </div>
         <div class="field">
           <label for="instrument-select">Zvukový rejstřík</label>
           <select id="instrument-select">
@@ -110,30 +127,26 @@
             <option value="epiano">Elektrické piano</option>
           </select>
         </div>
-        <div class="field">
-          <label for="melody-select">Relaxační melodie</label>
-          <select id="melody-select">
-            <option value="vecer_klid">Večerní zklidnění (C dur – a moll – F dur – G dur)</option>
-            <option value="zrcadlo_snu">Zrcadlo D–A♭ (D dur ↔ b moll)</option>
-            <option value="krystal_arpeggio">Křišťálové arpeggio (Jemný rozklad kvint a tercií)</option>
-            <option value="ticha_reka">Tichá řeka (Lydická harmonie C – D – e – G)</option>
-          </select>
-        </div>
       </div>
 
       <div class="sliders-row">
         <div class="field">
-          <label for="vol-master">Celková hlasitost <span id="val-master" class="val">75 %</span></label>
+          <label for="bpm-slider">Tempo přehrávání <span id="val-bpm" class="val">68 BPM</span></label>
+          <input type="range" id="bpm-slider" min="35" max="110" value="68" />
+        </div>
+        <div class="field">
+          <label for="vol-master">Hlasitost <span id="val-master" class="val">75 %</span></label>
           <input type="range" id="vol-master" min="0" max="100" value="75" />
         </div>
         <div class="field">
-          <label for="vol-reverb">Dozvuk (Reverb) <span id="val-reverb" class="val">45 %</span></label>
+          <label for="vol-reverb">Dozvuk <span id="val-reverb" class="val">45 %</span></label>
           <input type="range" id="vol-reverb" min="0" max="100" value="45" />
         </div>
-        <div class="field">
-          <label for="bpm-slider">Tempo melodie <span id="val-bpm" class="val">50 BPM</span></label>
-          <input type="range" id="bpm-slider" min="30" max="100" value="50" />
-        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-play-melody" class="action-btn btn-play">▶ Přehrát melodii</button>
+        <button id="btn-stop-melody" class="action-btn btn-stop">■ Zastavit</button>
       </div>
 
       <div class="toggles">
@@ -143,7 +156,6 @@
       </div>
 
       <div class="btn-row">
-        <button id="btn-melody" class="action-btn btn-melody">▶ Přehrát relaxační melodii</button>
         <button id="btn-rec" class="action-btn">● Nahrát smyčku</button>
         <button id="btn-play-loop" class="action-btn">▶ Přehrát smyčku</button>
         <button id="btn-export-midi" class="action-btn">⬇ Stáhnout MIDI</button>
@@ -152,13 +164,36 @@
   </div>
 
   <script>
+    // Přesná matice 5 řad x 7 sloupců podle videa a snímku obrazovky:
+    // Řada 0: A  E  H  F# C# G# D#
+    // Řada 1:   C# G# D# H  F# C  G
+    // Řada 2: F  C  G  D  A  E  H
+    // Řada 3:   A  E  H  F# C# G# D#
+    // Řada 4:     C# G# D# H  F# C  G
     const NOTE_NAMES_CZ = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "H"];
 
-    function formatNoteName(midi) {
-      const pc = ((midi % 12) + 12) % 12;
-      const oct = Math.floor(midi / 12) - 1;
-      return { name: NOTE_NAMES_CZ[pc], oct, pc };
-    }
+    const GRID_LAYOUT = [
+      { row: 0, offset: 0.0, notes: [
+        { name: "A", midi: 69 }, { name: "E", midi: 64 }, { name: "H", midi: 71 },
+        { name: "F#", midi: 66 }, { name: "C#", midi: 61 }, { name: "G#", midi: 68 }, { name: "D#", midi: 63 }
+      ]},
+      { row: 1, offset: 0.5, notes: [
+        { name: "C#", midi: 61 }, { name: "G#", midi: 68 }, { name: "D#", midi: 63 },
+        { name: "H", midi: 71 }, { name: "F#", midi: 66 }, { name: "C", midi: 60 }, { name: "G", midi: 67 }
+      ]},
+      { row: 2, offset: 0.0, notes: [
+        { name: "F", midi: 65 }, { name: "C", midi: 60 }, { name: "G", midi: 67 },
+        { name: "D", midi: 62 }, { name: "A", midi: 69 }, { name: "E", midi: 64 }, { name: "H", midi: 71 }
+      ]},
+      { row: 3, offset: 0.5, notes: [
+        { name: "A", midi: 69 }, { name: "E", midi: 64 }, { name: "H", midi: 71 },
+        { name: "F#", midi: 66 }, { name: "C#", midi: 61 }, { name: "G#", midi: 68 }, { name: "D#", midi: 63 }
+      ]},
+      { row: 4, offset: 1.0, notes: [
+        { name: "C#", midi: 61 }, { name: "G#", midi: 68 }, { name: "D#", midi: 63 },
+        { name: "H", midi: 71 }, { name: "F#", midi: 66 }, { name: "C", midi: 60 }, { name: "G", midi: 67 }
+      ]}
+    ];
 
     function getMirrorMidi(midi) {
       const oct = Math.floor(midi / 12);
@@ -181,7 +216,7 @@
         this.master.gain.value = this.masterLevel;
 
         this.reverb = this.ctx.createConvolver();
-        const len = Math.floor(this.ctx.sampleRate * 3.0);
+        const len = Math.floor(this.ctx.sampleRate * 2.8);
         const buf = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
         for (let c = 0; c < 2; c++) {
           const ch = buf.getChannelData(c);
@@ -205,7 +240,7 @@
         if (this.wetGain && this.ctx) this.wetGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
       }
       freq(midi) { return this.a4 * Math.pow(2, (midi - 69) / 12); }
-      play(midi, duration = 1.8, delay = 0) {
+      play(midi, duration = 1.6, delay = 0) {
         this.init();
         const now = this.ctx.currentTime + delay;
         const f = this.freq(midi);
@@ -219,23 +254,23 @@
           filter.frequency.setValueAtTime(f * 4.5, now);
           filter.frequency.exponentialRampToValueAtTime(Math.max(140, f * 1.1), now + duration);
           env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.25, now + 0.015);
+          env.gain.linearRampToValueAtTime(0.24, now + 0.015);
           env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         } else if (this.instrument === "bowl") {
           osc1.type = "sine"; osc2.type = "sine";
           osc1.frequency.setValueAtTime(f, now); osc2.frequency.setValueAtTime(f * 2.756, now);
           filter.frequency.setValueAtTime(2200, now);
-          duration *= 1.75;
+          duration *= 1.7;
           env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.22, now + 0.12);
+          env.gain.linearRampToValueAtTime(0.21, now + 0.12);
           env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         } else {
           osc1.type = "sine"; osc2.type = "triangle";
           osc1.frequency.setValueAtTime(f, now); osc2.frequency.setValueAtTime(f * 1.002, now);
           filter.frequency.setValueAtTime(1600, now);
-          duration *= 1.3;
+          duration *= 1.25;
           env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.24, now + 0.03);
+          env.gain.linearRampToValueAtTime(0.23, now + 0.03);
           env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         }
 
@@ -270,88 +305,122 @@
     const canvas = document.getElementById("tonnetz-canvas");
     const ctx = canvas.getContext("2d");
     const readout = document.getElementById("chord-readout");
+    const statusText = document.getElementById("status-text");
 
-    let nodes = [], triangles = [], activeNotes = new Map(), activeTriangles = [];
+    let nodes = [];
+    let chordPads = []; // Malé klikací zlaté a fialové kroužky uprostřed každého trojúhelníku
+    let activeNotes = new Map();
+    let activePads = [];
     let isRecording = false, recStart = 0, loopEvents = [];
-    let melodyTimer = null, melodyStep = 0, currentBpm = 50;
+    let melodyTimer = null, melodyStep = 0, currentBpm = 68;
 
-    // 4 relaxační harmonické melodie propojené s konkrétními akordy a uzly na mřížce
     const RELAX_MELODIES = {
-      vecer_klid: [
-        { chordRoot: "C", type: "major", notes: [60, 64, 67, 72] },
-        { chordRoot: "a", type: "minor", notes: [57, 60, 64, 69] },
-        { chordRoot: "F", type: "major", notes: [53, 57, 60, 65] },
-        { chordRoot: "G", type: "major", notes: [55, 59, 62, 67] }
+      vecerni_klid: [
+        { chordLabel: "C dur (C–E–G)", type: "major", notes: [60, 64, 67, 72] },
+        { chordLabel: "a moll (A–C–E)", type: "minor", notes: [57, 60, 64, 69] },
+        { chordLabel: "F dur (F–A–C)", type: "major", notes: [53, 57, 60, 65] },
+        { chordLabel: "G dur (G–H–D)", type: "major", notes: [55, 59, 62, 67] }
       ],
-      zrcadlo_snu: [
-        { chordRoot: "D", type: "major", notes: [62, 66, 69, 74] },
-        { chordRoot: "h", type: "minor", notes: [59, 62, 66, 71] },
-        { chordRoot: "G", type: "major", notes: [55, 59, 62, 67] },
-        { chordRoot: "e", type: "minor", notes: [52, 55, 59, 64] }
+      zrcadlo_d_ab: [
+        { chordLabel: "D dur (D–F#–A)", type: "major", notes: [62, 66, 69, 74] },
+        { chordLabel: "h moll (H–D–F#)", type: "minor", notes: [59, 62, 66, 71] },
+        { chordLabel: "G dur (G–H–D)", type: "major", notes: [55, 59, 62, 67] },
+        { chordLabel: "e moll (E–G–H)", type: "minor", notes: [52, 55, 59, 64] }
       ],
       krystal_arpeggio: [
-        { chordRoot: "C", type: "major", notes: [60, 67, 64, 71, 72] },
-        { chordRoot: "e", type: "minor", notes: [64, 71, 67, 74, 76] },
-        { chordRoot: "F", type: "major", notes: [53, 60, 57, 64, 65] },
-        { chordRoot: "C", type: "major", notes: [60, 64, 67, 72] }
+        { chordLabel: "C dur (C–E–G)", type: "major", notes: [60, 67, 64, 71, 72] },
+        { chordLabel: "e moll (E–G–H)", type: "minor", notes: [64, 71, 67, 74, 76] },
+        { chordLabel: "F dur (F–A–C)", type: "major", notes: [53, 60, 57, 64, 65] },
+        { chordLabel: "C dur (C–E–G)", type: "major", notes: [60, 64, 67, 72] }
       ],
       ticha_reka: [
-        { chordRoot: "C", type: "major", notes: [60, 64, 67, 66] },
-        { chordRoot: "D", type: "major", notes: [62, 66, 69, 74] },
-        { chordRoot: "e", type: "minor", notes: [64, 67, 71, 74] },
-        { chordRoot: "G", type: "major", notes: [55, 59, 62, 67] }
+        { chordLabel: "C dur (C–E–G)", type: "major", notes: [60, 64, 67, 66] },
+        { chordLabel: "D dur (D–F#–A)", type: "major", notes: [62, 66, 69, 74] },
+        { chordLabel: "e moll (E–G–H)", type: "minor", notes: [64, 67, 71, 74] },
+        { chordLabel: "G dur (G–H–D)", type: "major", notes: [55, 59, 62, 67] }
       ]
     };
 
-    function buildTonnetzMesh() {
-      nodes = []; triangles = [];
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const stepX = Math.max(54, Math.min(72, w / 9.5));
-      const stepY = stepX * Math.sin(Math.PI / 3);
-      const cols = Math.ceil(w / stepX) + 3, rows = Math.ceil(h / stepY) + 3;
-      const startCol = -Math.floor(cols / 2), startRow = -Math.floor(rows / 2);
-      const gridMap = new Map();
+    function buildExactGrid() {
+      nodes = [];
+      chordPads = [];
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
 
-      for (let r = startRow; r < startRow + rows; r++) {
-        for (let c = startCol; c < startCol + cols; c++) {
-          const x = w / 2 + c * stepX + (r % 2 !== 0 ? stepX / 2 : 0);
-          const y = h / 2 + r * stepY;
-          const q = c - Math.floor(r / 2);
-          const midi = 60 + q * 7 + r * 4;
-          const normMidi = 48 + (((midi - 48) % 36 + 36) % 36);
-          const info = formatNoteName(normMidi);
-          const node = { id: `${r},${c}`, r, c, x, y, midi: normMidi, name: info.name, oct: info.oct, pc: info.pc };
-          nodes.push(node); gridMap.set(node.id, node);
+      const stepX = Math.min(82, (w - 70) / 7.5);
+      const stepY = Math.min(58, (h - 50) / 4.2);
+      const totalW = stepX * 7;
+      const totalH = stepY * 4;
+      const startX = (w - totalW) / 2 + stepX * 0.25;
+      const startY = (h - totalH) / 2;
+
+      const nodeMatrix = [];
+
+      GRID_LAYOUT.forEach((rowObj, rIdx) => {
+        const rowNodes = [];
+        rowObj.notes.forEach((nObj, cIdx) => {
+          const x = startX + (cIdx + rowObj.offset) * stepX;
+          const y = startY + rIdx * stepY;
+          const oct = Math.floor(nObj.midi / 12) - 1;
+          const node = {
+            r: rIdx, c: cIdx, x, y,
+            name: nObj.name,
+            midi: nObj.midi,
+            oct
+          };
+          nodes.push(node);
+          rowNodes.push(node);
+        });
+        nodeMatrix.push(rowNodes);
+      });
+
+      // Vytvoření malých klikacích zlatých (durových) a fialových (mollových) kroužků uprostřed trojúhelníků
+      for (let r = 0; r < nodeMatrix.length - 1; r++) {
+        const curr = nodeMatrix[r];
+        const next = nodeMatrix[r + 1];
+        const shiftRight = GRID_LAYOUT[r + 1].offset > GRID_LAYOUT[r].offset;
+
+        for (let c = 0; c < curr.length - 1; c++) {
+          const topL = curr[c];
+          const topR = curr[c + 1];
+          const botM = shiftRight ? next[c] : next[c + 1];
+
+          // Durový trojúhelník (špičkou dolů: topL - topR - botM)
+          if (topL && topR && botM) {
+            const cx = (topL.x + topR.x + botM.x) / 3;
+            const cy = (topL.y + topR.y + botM.y) / 3;
+            chordPads.push({
+              x: cx, y: cy,
+              pts: [topL, topR, botM],
+              type: "major",
+              label: `${topL.name} dur (${topL.name}–${botM.name}–${topR.name})`
+            });
+          }
+
+          // Mollový trojúhelník (špičkou nahoru: topR - botM - botNext)
+          const botR = shiftRight ? next[c + 1] : next[c + 2];
+          if (topR && botM && botR) {
+            const cx = (topR.x + botM.x + botR.x) / 3;
+            const cy = (topR.y + botM.y + botR.y) / 3;
+            chordPads.push({
+              x: cx, y: cy,
+              pts: [topR, botM, botR],
+              type: "minor",
+              label: `${botM.name.toLowerCase()} moll (${botM.name}–${botR.name}–${topR.name})`
+            });
+          }
         }
       }
-
-      nodes.forEach(n => {
-        const right = gridMap.get(`${n.r},${n.c + 1}`);
-        const downRight = n.r % 2 === 0 ? gridMap.get(`${n.r + 1},${n.c}`) : gridMap.get(`${n.r + 1},${n.c + 1}`);
-        const downLeft = n.r % 2 === 0 ? gridMap.get(`${n.r + 1},${n.c - 1}`) : gridMap.get(`${n.r + 1},${n.c}`);
-        if (right && downRight) {
-          triangles.push({
-            pts: [n, right, downRight],
-            type: "major",
-            root: n.name,
-            label: `${n.name} dur (${n.name}–${downRight.name}–${right.name})`
-          });
-        }
-        if (downLeft && downRight) {
-          triangles.push({
-            pts: [n, downLeft, downRight],
-            type: "minor",
-            root: downLeft.name.toLowerCase(),
-            label: `${downLeft.name.toLowerCase()} moll (${downLeft.name}–${downRight.name}–${n.name})`
-          });
-        }
-      });
     }
 
-    function activateNode(node, durationMs = 950) {
+    function playSingleNode(node, durationMs = 1000) {
       synth.play(node.midi, durationMs / 1000);
       activeNotes.set(node.midi, performance.now() + durationMs);
-      if (isRecording) loopEvents.push({ time: (performance.now() - recStart) / 1000, midi: node.midi });
+      readout.innerHTML = `<span class="note-txt">${node.name} (${node.oct})</span>`;
+
+      if (isRecording) {
+        loopEvents.push({ time: (performance.now() - recStart) / 1000, midi: node.midi });
+      }
       if (document.getElementById("mirror-toggle").checked) {
         const mMidi = getMirrorMidi(node.midi);
         synth.play(mMidi, durationMs / 1000, 0.04);
@@ -359,207 +428,250 @@
       }
     }
 
-    function activateTriangle(tri, durationMs = 1400) {
-      tri.pts.forEach((p, idx) => {
-        synth.play(p.midi, durationMs / 1000, idx * 0.03);
+    function playChordPad(pad, durationMs = 1400) {
+      pad.pts.forEach((p, i) => {
+        synth.play(p.midi, durationMs / 1000, i * 0.03);
         activeNotes.set(p.midi, performance.now() + durationMs);
-        if (isRecording) loopEvents.push({ time: (performance.now() - recStart) / 1000 + idx * 0.03, midi: p.midi });
+        if (isRecording) {
+          loopEvents.push({ time: (performance.now() - recStart) / 1000 + i * 0.03, midi: p.midi });
+        }
       });
-      activeTriangles.push({ pts: tri.pts, type: tri.type, expires: performance.now() + durationMs });
-      const cls = tri.type === "major" ? "major-txt" : "minor-txt";
-      readout.innerHTML = `<span class="${cls}">${tri.label}</span>`;
+      activePads.push({ pad, expires: performance.now() + durationMs });
+      const cls = pad.type === "major" ? "major-txt" : "minor-txt";
+      readout.innerHTML = `<span class="${cls}">${pad.label}</span>`;
     }
 
-    function highlightMatchingTriangle(rootName, chordType, durationMs) {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const candidates = triangles.filter(t =>
-        t.root === rootName &&
-        t.type === chordType &&
-        t.pts.every(p => p.x > 30 && p.x < w - 30 && p.y > 30 && p.y < h - 30)
-      );
-      if (candidates.length > 0) {
-        const chosen = candidates[Math.floor(candidates.length / 2)];
-        activeTriangles.push({ pts: chosen.pts, type: chosen.type, expires: performance.now() + durationMs });
-        const cls = chosen.type === "major" ? "major-txt" : "minor-txt";
-        readout.innerHTML = `<span class="${cls}">${chosen.label}</span>`;
+    function drawHexOutline(cx, cy, radius) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const vx = cx + radius * Math.cos(angle);
+        const vy = cy + radius * Math.sin(angle);
+        if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
       }
+      ctx.closePath();
+      ctx.stroke();
     }
 
     function draw() {
       const w = canvas.clientWidth, h = canvas.clientHeight, now = performance.now();
       ctx.clearRect(0, 0, w, h);
 
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = "rgba(71, 85, 105, 0.32)";
-      triangles.forEach(tri => {
-        ctx.beginPath();
-        ctx.moveTo(tri.pts[0].x, tri.pts[0].y);
-        ctx.lineTo(tri.pts[1].x, tri.pts[1].y);
-        ctx.lineTo(tri.pts[2].x, tri.pts[2].y);
-        ctx.closePath();
-        ctx.stroke();
-      });
+      // 1. Jemná šestiúhelníková mřížka kolem každého tónu (jako na snímku)
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = "rgba(56, 78, 112, 0.35)";
+      nodes.forEach(n => drawHexOutline(n.x, n.y, 33));
 
-      activeTriangles = activeTriangles.filter(t => t.expires > now);
-      activeTriangles.forEach(tri => {
-        const alpha = Math.min(1, (tri.expires - now) / 400);
+      // 2. Zvýrazněné aktivní akordové trojúhelníky
+      activePads = activePads.filter(item => item.expires > now);
+      activePads.forEach(item => {
+        const alpha = Math.min(1, (item.expires - now) / 400);
+        const pts = item.pad.pts;
         ctx.beginPath();
-        ctx.moveTo(tri.pts[0].x, tri.pts[0].y);
-        ctx.lineTo(tri.pts[1].x, tri.pts[1].y);
-        ctx.lineTo(tri.pts[2].x, tri.pts[2].y);
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
         ctx.closePath();
-        if (tri.type === "major") {
-          ctx.fillStyle = `rgba(234, 179, 8, ${0.32 * alpha})`;
-          ctx.strokeStyle = `rgba(250, 204, 21, ${0.95 * alpha})`;
+        if (item.pad.type === "major") {
+          ctx.fillStyle = `rgba(234, 179, 8, ${0.28 * alpha})`;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${0.9 * alpha})`;
         } else {
-          ctx.fillStyle = `rgba(168, 85, 247, ${0.35 * alpha})`;
-          ctx.strokeStyle = `rgba(192, 132, 252, ${0.95 * alpha})`;
+          ctx.fillStyle = `rgba(168, 85, 247, ${0.32 * alpha})`;
+          ctx.strokeStyle = `rgba(192, 132, 252, ${0.9 * alpha})`;
         }
-        ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
-      });
-
-      for (const [midi, exp] of activeNotes.entries()) { if (exp <= now) activeNotes.delete(midi); }
-
-      const nodeRadius = 18;
-      nodes.forEach(n => {
-        if (n.x < -25 || n.x > w + 25 || n.y < -25 || n.y > h + 25) return;
-        const isActive = activeNotes.has(n.midi);
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, isActive ? nodeRadius + 2 : nodeRadius, 0, Math.PI * 2);
-        if (isActive) { ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 16; }
-        else { ctx.fillStyle = "#161e2e"; ctx.shadowBlur = 0; }
-        ctx.fill(); ctx.shadowBlur = 0;
-        ctx.lineWidth = isActive ? 2.2 : 1.3;
-        ctx.strokeStyle = isActive ? "#e0f2fe" : "#334155";
+        ctx.fill();
+        ctx.lineWidth = 2.2;
         ctx.stroke();
-
-        ctx.fillStyle = isActive ? "#090d16" : "#e2e8f0";
-        ctx.font = "700 13px system-ui, sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(n.name, n.x, n.y - 2);
-
-        ctx.fillStyle = isActive ? "#0f172a" : "#64748b";
-        ctx.font = "500 9px system-ui, sans-serif";
-        ctx.fillText(n.oct, n.x, n.y + 10);
       });
-      requestAnimationFrame(draw);
-    }
 
-    function pointInTriangle(px, py, p0, p1, p2) {
-      const s = p0.y * p2.x - p0.x * p2.y + (p2.y - p0.y) * px + (p0.x - p2.x) * py;
-      const t = p0.x * p1.y - p0.y * p1.x + (p0.y - p1.y) * px + (p1.x - p0.x) * py;
-      if ((s < 0) !== (t < 0) && s !== 0 && t !== 0) return false;
-      const A = -p1.y * p2.x + p0.y * (p2.x - p1.x) + p0.x * (p1.y - p2.y) + p1.x * p2.y;
-      return A < 0 ? (s <= 0 && s + t >= A) : (s >= 0 && s + t <= A);
+      // 3. Malé zlaté a fialové kroužky uprostřed každého trojúhelníku
+      chordPads.forEach(pad => {
+        const isLit = activePads.some(a => a.pad === pad);
+        ctx.beginPath();
+        ctx.arc(pad.x, pad.y, isLit ? 8.5 : 6.5, 0, Math.PI * 2);
+        if (pad.type === "major") {
+          ctx.strokeStyle = isLit ? "#fde047" : "rgba(234, 179, 8, 0.72)";
+          ctx.fillStyle = isLit ? "rgba(234, 179, 8, 0.5)" : "rgba(234, 179, 8, 0.12)";
+        } else {
+          ctx.strokeStyle = isLit ? "#d8b4fe" : "rgba(168, 85, 247, 0.72)";
+          ctx.fillStyle = isLit ? "rgba(168, 85, 247, 0.5)" : "rgba(168, 85, 247, 0.12)";
+        }
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 4. Názvy tónů a svítící modrý kruh při stisku tónu
+      for (const [midi, exp] of activeNotes.entries()) {
+        if (exp <= now) activeNotes.delete(midi);
+      }
+
+      nodes.forEach(n => {
+        const isActive = activeNotes.has(n.midi);
+        if (isActive) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 17, 0, Math.PI * 2);
+          ctx.fillStyle = "#38bdf8";
+          ctx.shadowColor = "#38bdf8";
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        ctx.fillStyle = isActive ? "#090d16" : "#cbd5e1";
+        ctx.font = isActive ? "700 14px system-ui, sans-serif" : "600 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(n.name, n.x, n.y);
+      });
+
+      requestAnimationFrame(draw);
     }
 
     canvas.addEventListener("pointerdown", e => {
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left, y = e.clientY - rect.top;
-      const hitNode = nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 21);
-      if (hitNode) { activateNode(hitNode); readout.textContent = `${hitNode.name} (${hitNode.oct})`; return; }
-      const hitTri = triangles.find(tri => pointInTriangle(x, y, tri.pts[0], tri.pts[1], tri.pts[2]));
-      if (hitTri) activateTriangle(hitTri);
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // 1. Kliknutí na malý zlatý nebo fialový akordový kroužek
+      const hitPad = chordPads.find(p => Math.hypot(p.x - x, p.y - y) <= 13);
+      if (hitPad) {
+        playChordPad(hitPad);
+        return;
+      }
+
+      // 2. Kliknutí přímo na tón
+      const hitNode = nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 22);
+      if (hitNode) {
+        playSingleNode(hitNode);
+      }
     });
 
-    const HOME_KEYS = ["a", "s", "d", "f", "g", "h", "j", "k", "l"];
+    // Klávesnice A–L pro prostřední řadu (F C G D A E H)
+    const KEYS_ROW = ["a", "s", "d", "f", "g", "h", "j"];
     window.addEventListener("keydown", e => {
       if (e.repeat) return;
-      const idx = HOME_KEYS.indexOf(e.key.toLowerCase());
+      const idx = KEYS_ROW.indexOf(e.key.toLowerCase());
       if (idx !== -1) {
-        const midNodes = nodes.filter(n => n.y > canvas.clientHeight * 0.3 && n.y < canvas.clientHeight * 0.7).sort((a, b) => a.x - b.x);
-        if (midNodes[idx]) { activateNode(midNodes[idx]); readout.textContent = `${midNodes[idx].name} (${midNodes[idx].oct})`; }
+        const middleRowNodes = nodes.filter(n => n.r === 2);
+        if (middleRowNodes[idx]) playSingleNode(middleRowNodes[idx]);
       }
+    });
+
+    // Ovládací prvky a posuvníky
+    document.getElementById("bpm-slider").addEventListener("input", e => {
+      currentBpm = Number(e.target.value);
+      document.getElementById("val-bpm").textContent = `${currentBpm} BPM`;
+      if (melodyTimer) startMelodyLoop();
     });
 
     document.getElementById("vol-master").addEventListener("input", e => {
       document.getElementById("val-master").textContent = `${e.target.value} %`;
       synth.setMasterVolume(Number(e.target.value) / 100);
     });
+
     document.getElementById("vol-reverb").addEventListener("input", e => {
       document.getElementById("val-reverb").textContent = `${e.target.value} %`;
       synth.setReverbVolume(Number(e.target.value) / 100);
     });
-    document.getElementById("bpm-slider").addEventListener("input", e => {
-      currentBpm = Number(e.target.value);
-      document.getElementById("val-bpm").textContent = `${currentBpm} BPM`;
-      if (melodyTimer) restartMelodyLoop();
+
+    document.getElementById("instrument-select").addEventListener("change", e => {
+      synth.instrument = e.target.value;
     });
 
-    document.getElementById("instrument-select").addEventListener("change", e => synth.instrument = e.target.value);
-    document.getElementById("drone-toggle").addEventListener("change", e => synth.setDrone(e.target.checked));
+    document.getElementById("drone-toggle").addEventListener("change", e => {
+      synth.setDrone(e.target.checked);
+    });
+
     document.getElementById("tuning-432-toggle").addEventListener("change", e => {
       synth.a4 = e.target.checked ? 432 : 440;
-      document.getElementById("tuning-indicator").textContent = e.target.checked ? "432 Hz • Čistá harmonie" : "440 Hz • Standardní ladění";
     });
 
-    // Přehrávání relaxačních melodií se zvýrazňováním trojúhelníků i jednotlivých uzlů
-    const btnMelody = document.getElementById("btn-melody");
-
-    function playMelodyBar() {
+    // Přehrávač relaxačních melodií
+    function playMelodyStep() {
       const key = document.getElementById("melody-select").value;
-      const seq = RELAX_MELODIES[key] || RELAX_MELODIES.vecer_klid;
+      const seq = RELAX_MELODIES[key] || RELAX_MELODIES.vecerni_klid;
       const bar = seq[melodyStep % seq.length];
       const barMs = Math.round((60000 / currentBpm) * 2);
-      const noteStepMs = Math.floor(barMs / bar.notes.length);
+      const stepMs = Math.floor(barMs / bar.notes.length);
 
-      highlightMatchingTriangle(bar.chordRoot, bar.type, barMs * 0.92);
+      const matchingPad = chordPads.find(p => p.label.startsWith(bar.chordLabel.split(" (")[0]));
+      if (matchingPad) {
+        activePads.push({ pad: matchingPad, expires: performance.now() + barMs * 0.92 });
+      }
+      const cls = bar.type === "major" ? "major-txt" : "minor-txt";
+      readout.innerHTML = `<span class="${cls}">${bar.chordLabel}</span>`;
 
       bar.notes.forEach((midi, idx) => {
         setTimeout(() => {
           if (!melodyTimer) return;
           synth.play(midi, (barMs * 0.85) / 1000);
-          activeNotes.set(midi, performance.now() + noteStepMs * 1.3);
+          activeNotes.set(midi, performance.now() + stepMs * 1.25);
           if (document.getElementById("mirror-toggle").checked) {
             const mMidi = getMirrorMidi(midi);
-            synth.play(mMidi, (barMs * 0.85) / 1000, 0.05);
-            activeNotes.set(mMidi, performance.now() + noteStepMs * 1.3);
+            synth.play(mMidi, (barMs * 0.85) / 1000, 0.04);
+            activeNotes.set(mMidi, performance.now() + stepMs * 1.25);
           }
-        }, idx * noteStepMs);
+        }, idx * stepMs);
       });
 
       melodyStep++;
     }
 
-    function restartMelodyLoop() {
+    function startMelodyLoop() {
       if (melodyTimer) clearInterval(melodyTimer);
       const barMs = Math.round((60000 / currentBpm) * 2);
-      melodyTimer = setInterval(playMelodyBar, barMs);
+      melodyTimer = setInterval(playMelodyStep, barMs);
     }
 
-    btnMelody.addEventListener("click", () => {
+    document.getElementById("btn-play-melody").addEventListener("click", () => {
+      melodyStep = 0;
+      statusText.textContent = "Přehrává se relaxační melodie...";
+      playMelodyStep();
+      startMelodyLoop();
+    });
+
+    document.getElementById("btn-stop-melody").addEventListener("click", () => {
       if (melodyTimer) {
         clearInterval(melodyTimer);
         melodyTimer = null;
-        btnMelody.textContent = "▶ Přehrát relaxační melodii";
-        btnMelody.classList.remove("playing");
-        return;
       }
-      melodyStep = 0;
-      btnMelody.textContent = "■ Zastavit melodii";
-      btnMelody.classList.add("playing");
-      playMelodyBar();
-      restartMelodyLoop();
+      statusText.textContent = "Připraveno ke hře";
     });
 
+    // Looper a MIDI export
     const btnRec = document.getElementById("btn-rec");
     btnRec.addEventListener("click", () => {
       isRecording = !isRecording;
-      if (isRecording) { loopEvents = []; recStart = performance.now(); btnRec.textContent = "■ Zastavit nahrávání"; btnRec.classList.add("btn-active"); }
-      else { btnRec.textContent = "● Nahrát smyčku"; btnRec.classList.remove("btn-active"); }
+      if (isRecording) {
+        loopEvents = [];
+        recStart = performance.now();
+        btnRec.textContent = "■ Zastavit nahrávání";
+        btnRec.classList.add("btn-active");
+      } else {
+        btnRec.textContent = "● Nahrát smyčku";
+        btnRec.classList.remove("btn-active");
+      }
     });
 
     document.getElementById("btn-play-loop").addEventListener("click", () => {
-      loopEvents.forEach(ev => setTimeout(() => {
-        const match = nodes.find(n => n.midi === ev.midi);
-        if (match) activateNode(match, 900); else synth.play(ev.midi, 0.9);
-      }, ev.time * 1000));
+      loopEvents.forEach(ev => {
+        setTimeout(() => {
+          const match = nodes.find(n => n.midi === ev.midi);
+          if (match) playSingleNode(match, 900);
+          else synth.play(ev.midi, 0.9);
+        }, ev.time * 1000);
+      });
     });
 
     document.getElementById("btn-export-midi").addEventListener("click", () => {
-      const events = loopEvents.length ? loopEvents : [{ time: 0, midi: 60 }, { time: 0.5, midi: 64 }, { time: 1.0, midi: 67 }, { time: 1.5, midi: 72 }];
+      const events = loopEvents.length ? loopEvents : [
+        { time: 0, midi: 60 }, { time: 0.5, midi: 64 }, { time: 1.0, midi: 67 }, { time: 1.5, midi: 72 }
+      ];
       const tpq = 480, track = [0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20], flat = [];
-      events.forEach(e => { flat.push({ t: e.time, type: 0x90, note: e.midi, v: 90 }); flat.push({ t: e.time + 0.6, type: 0x80, note: e.midi, v: 0 }); });
+      events.forEach(e => {
+        flat.push({ t: e.time, type: 0x90, note: e.midi, v: 90 });
+        flat.push({ t: e.time + 0.6, type: 0x80, note: e.midi, v: 0 });
+      });
       flat.sort((a, b) => a.t - b.t);
       let last = 0;
       flat.forEach(ev => {
@@ -573,7 +685,10 @@
       const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (tpq >> 8) & 0xff, tpq & 0xff];
       const len = track.length, trkHdr = [0x4d, 0x54, 0x72, 0x6b, (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff];
       const blob = new Blob([new Uint8Array([...header, ...trkHdr, ...track])], { type: "audio/midi" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tonnetz-relax-melodie.mid"; a.click();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "tonnetz-relax-melodie.mid";
+      a.click();
     });
 
     function resize() {
@@ -581,9 +696,12 @@
       canvas.width = rect.width * window.devicePixelRatio;
       canvas.height = rect.height * window.devicePixelRatio;
       ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
-      buildTonnetzMesh();
+      buildExactGrid();
     }
-    window.addEventListener("resize", resize); resize(); draw();
+
+    window.addEventListener("resize", resize);
+    resize();
+    draw();
   </script>
 </body>
 </html>
