@@ -3,160 +3,832 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth v2</title>
-  <link rel="stylesheet" href="style-v2.css" />
+  <title>Torus Tonnetz Synth – Relaxační melodie & 2D/3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .container { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 14px; }
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 0.82rem; color: #cbd5e1; padding: 0 4px;
+    }
+    .view-switch {
+      display: inline-flex;
+      background: #121722;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-btn.active { background: #0284c7; color: #ffffff; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.active { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .dot.major { background: #eab308; box-shadow: 0 0 8px #eab308; }
+    .dot.minor { background: #a855f7; box-shadow: 0 0 8px #a855f7; }
+    .grid-card {
+      background: #121722; border: 1px solid #1e293b; border-radius: 16px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .canvas-box {
+      position: relative; width: 100%; height: 350px; border-radius: 12px;
+      overflow: hidden; background: #0d121b; border: 1px solid #1e293b;
+    }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+    .chord-readout {
+      position: absolute; top: 12px; left: 14px; font-size: 0.92rem; font-weight: 600;
+      color: #f8fafc; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    }
+    .chord-readout span.major-txt { color: #facc15; }
+    .chord-readout span.minor-txt { color: #c084fc; }
+    .grid-footer {
+      font-size: 0.76rem; color: #94a3b8; display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 6px; padding: 0 4px;
+    }
+    .controls-card {
+      background: #121722; border: 1px solid #1e293b; border-radius: 16px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .section-title {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #64748b; font-weight: 700; margin-bottom: -6px;
+    }
+    .control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sliders-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .control-row, .sliders-row { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 0.8rem; color: #94a3b8;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .field label span.val { color: #38bdf8; font-weight: 600; }
+    select, button.action-btn {
+      background: #1a2232; color: #f8fafc; border: 1px solid #2d3a52; border-radius: 10px;
+      padding: 10px 12px; font-size: 0.88rem; font-family: inherit; cursor: pointer; transition: all 0.15s ease;
+    }
+    select:hover, button.action-btn:hover { border-color: #38bdf8; }
+    input[type="range"] {
+      width: 100%; accent-color: #38bdf8; background: #1a2232;
+      height: 6px; border-radius: 999px; cursor: pointer;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-row button { flex: 1; min-width: 120px; font-weight: 600; }
+    .btn-active { background: #0284c7 !important; border-color: #38bdf8 !important; color: #ffffff !important; }
+    .btn-pattern { background: #1e1b4b !important; border-color: #6366f1 !important; color: #c7d2fe !important; }
+    .btn-pattern.playing { background: #4f46e5 !important; color: #ffffff !important; }
+    .toggles { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 2px; }
+    .toggle-lbl { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: #cbd5e1; cursor: pointer; user-select: none; }
+    .toggle-lbl input { width: 16px; height: 16px; accent-color: #38bdf8; }
+  </style>
 </head>
 <body>
-  <header class="app-header">
-    <div>
-      <h1>Torus Tonnetz Synth <span class="ver">v2</span></h1>
-      <p class="subtitle">Čisté ladění (Just Intonation) &bull; Alikvotní spektrum &bull; Eulerův 3D Torus</p>
-    </div>
-    <div class="header-actions">
-      <button id="btn-audio-init" class="btn primary">Spustit zvuk</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <section class="canvas-panel">
-      <div class="toolbar">
-        <div class="segmented" role="group" aria-label="Režim zobrazení">
-          <button id="view-2d" class="seg-btn active">2D Mřížka</button>
-          <button id="view-3d" class="seg-btn">3D Torus (Smyčky)</button>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="mirror-toggle" checked />
-          <span>Zrcadlení D–A&#9837;</span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" id="chord-mode-toggle" />
-          <span>Trojzvuky (Akordy)</span>
-        </label>
+  <div class="container">
+    <div class="top-bar">
+      <div class="view-switch" role="group" aria-label="Přepínač zobrazení">
+        <button id="btn-view-2d" class="view-btn active">2D Síť (Akordy)</button>
+        <button id="btn-view-3d" class="view-btn">3D Toroid</button>
       </div>
 
-      <div class="canvas-wrapper">
+      <div class="legend-items">
+        <div class="legend-item"><span class="dot active"></span> Aktivní tón</div>
+        <div class="legend-item"><span class="dot major"></span> Durový trojzvuk</div>
+        <div class="legend-item"><span class="dot minor"></span> Mollový trojzvuk</div>
+      </div>
+    </div>
+
+    <div class="grid-card">
+      <div class="canvas-box">
         <canvas id="tonnetz-canvas"></canvas>
-        <div id="active-notes-badge" class="badge">Aktivní tóny: &mdash;</div>
+        <div id="chord-readout" class="chord-readout"></div>
       </div>
-
-      <div class="analyzer-wrapper">
-        <div class="analyzer-header">
-          <span>Alikvotní spektrum (1f, 2f, 3f, 4f, 5f...)</span>
-          <span id="ratio-badge" class="ratio-tag">Poměr: —</span>
-        </div>
-        <canvas id="spectrum-canvas"></canvas>
+      <div class="grid-footer">
+        <span id="grid-hint">Kvinty (→) &bull; Velké tercie (↘) &bull; Malé tercie (↙) &bull; Klávesy A–L</span>
+        <span id="tuning-indicator">432 Hz • Čistá harmonie</span>
       </div>
-    </section>
+    </div>
 
-    <aside class="controls-panel">
-      <div class="card">
-        <h2>Ladění &amp; Harmonická řada</h2>
+    <div class="controls-card">
+      <div class="section-title">Zvuk &amp; Prostor</div>
+      <div class="sliders-row">
         <div class="field">
-          <label for="intonation-select">Systém ladění</label>
-          <select id="intonation-select">
-            <option value="ji" selected>Čisté ladění (Just Intonation – alikvotní poměry)</option>
-            <option value="tet">Rovnoměrně temperované (12-TET)</option>
-          </select>
+          <label for="vol-master">Celková hlasitost <span id="val-master" class="val">75 %</span></label>
+          <input type="range" id="vol-master" min="0" max="100" value="75" />
         </div>
-
         <div class="field">
-          <label for="root-select">Základní tón pro čisté ladění</label>
-          <select id="root-select">
-            <option value="0" selected>C (1/1)</option>
-            <option value="2">D (1/1)</option>
-            <option value="5">F (1/1)</option>
-            <option value="7">G (1/1)</option>
-            <option value="9">A (1/1)</option>
-          </select>
+          <label for="vol-reverb">Dozvuk (Reverb) <span id="val-reverb" class="val">45 %</span></label>
+          <input type="range" id="vol-reverb" min="0" max="100" value="45" />
         </div>
-
         <div class="field">
-          <label for="tuning-select">Komorní A</label>
-          <select id="tuning-select">
-            <option value="432" selected>432 Hz (Relaxační)</option>
-            <option value="440">440 Hz (Standardní)</option>
-          </select>
+          <label for="vol-drone">Hlasitost dronu <span id="val-drone" class="val">35 %</span></label>
+          <input type="range" id="vol-drone" min="0" max="100" value="35" />
         </div>
       </div>
 
-      <div class="card">
-        <h2>Nástroj &amp; Stupnice</h2>
+      <div class="section-title">Přírodní zvukové kulisy &amp; Tempo</div>
+      <div class="sliders-row">
+        <div class="field">
+          <label for="vol-rain">Déšť na pozadí <span id="val-rain" class="val">0 %</span></label>
+          <input type="range" id="vol-rain" min="0" max="100" value="0" />
+        </div>
+        <div class="field">
+          <label for="vol-ocean">Šumění moře <span id="val-ocean" class="val">0 %</span></label>
+          <input type="range" id="vol-ocean" min="0" max="100" value="0" />
+        </div>
+        <div class="field">
+          <label for="bpm-slider">Tempo přehrávání <span id="val-bpm" class="val">52 BPM</span></label>
+          <input type="range" id="bpm-slider" min="25" max="120" value="52" />
+        </div>
+      </div>
+
+      <div class="control-row">
         <div class="field">
           <label for="instrument-select">Zvukový rejstřík</label>
           <select id="instrument-select">
-            <option value="harp">Harfa (Jemný drnk)</option>
-            <option value="bowl">Tibetská mísa (Alikvotní dozvuk)</option>
-            <option value="epiano">Elektrické piano (Teplé)</option>
+            <option value="harp" selected>Harfa</option>
+            <option value="bowl">Tibetská mísa</option>
+            <option value="epiano">Elektrické piano</option>
           </select>
         </div>
-
         <div class="field">
-          <label for="scale-select">Hudební stupnice</label>
-          <select id="scale-select">
-            <option value="chromatic">Chromatická (všechny tóny)</option>
-            <option value="major_pent">Durová pentatonika</option>
-            <option value="minor_pent">Mollová pentatonika</option>
-            <option value="lydian">Lydická</option>
+          <label for="pattern-select">Relaxační melodie a harmonické paterny</label>
+          <select id="pattern-select">
+            <option value="melody_lotus" selected>Melodie: Lotosový květ (C–E–G–H–A–G–E–D)</option>
+            <option value="melody_stars">Melodie: Hvězdný prach (Lydická harmonie)</option>
+            <option value="melody_satie">Melodie: Večerní klid (Gymnopédie inspirace)</option>
+            <option value="melody_mirror">Melodie: Zrcadlový dialog (Osa D–A♭)</option>
+            <option value="relax_chords">Akordový patern: Durové a mollové trojzvuky</option>
+            <option value="meditation_fifths">Generativní: Meditativní kvinty a tercie</option>
           </select>
         </div>
-
-        <div class="field">
-          <label for="reverb-slider">Dozvuk (Reverb): <span id="reverb-val">45</span> %</label>
-          <input type="range" id="reverb-slider" min="0" max="100" value="45" />
-        </div>
-
-        <label class="toggle">
-          <input type="checkbox" id="arp-toggle" />
-          <span>Arpeggiator (rozklad tónů)</span>
-        </label>
       </div>
 
-      <div class="card">
-        <h2>Relaxace &amp; 3D Smyčky</h2>
-        <div class="field">
-          <label for="pattern-select">Harmonický patern</label>
-          <div class="row">
-            <select id="pattern-select">
-              <option value="cmaj_am">Klidné rozklady (Cmaj7 – Am7)</option>
-              <option value="fifths">Meditativní kvinty (3:2)</option>
-              <option value="cosmic">Kosmický torus (Generativní)</option>
-            </select>
-            <button id="btn-pattern-play" class="btn accent">Přehrát</button>
-          </div>
-        </div>
-
-        <label class="toggle">
-          <input type="checkbox" id="drone-toggle" />
-          <span>Podkladový meditační dron (1f + 3f kvinta)</span>
-        </label>
-
-        <div class="field">
-          <label for="rain-slider">Déšť: <span id="rain-val">0</span> %</label>
-          <input type="range" id="rain-slider" min="0" max="100" value="0" />
-        </div>
-
-        <div class="field">
-          <label for="ocean-slider">Šumění moře: <span id="ocean-val">0</span> %</label>
-          <input type="range" id="ocean-slider" min="0" max="100" value="0" />
-        </div>
+      <div class="toggles">
+        <label class="toggle-lbl"><input type="checkbox" id="mirror-toggle" /><span>Zrcadlení podle osy D–A♭</span></label>
+        <label class="toggle-lbl"><input type="checkbox" id="drone-toggle" /><span>Podkladový dron (C2)</span></label>
+        <label class="toggle-lbl"><input type="checkbox" id="tuning-432-toggle" checked /><span>Ladění 432 Hz</span></label>
       </div>
 
-      <div class="card">
-        <h2>Looper &amp; Export</h2>
-        <div class="btn-group">
-          <button id="btn-loop-rec" class="btn danger">&#9679; Nahrát smyčku</button>
-          <button id="btn-loop-play" class="btn">&#9654; Přehrát</button>
-          <button id="btn-loop-clear" class="btn">Smazat</button>
-        </div>
-        <div class="btn-group" style="margin-top: 8px;">
-          <button id="btn-export-midi" class="btn secondary">Stáhnout MIDI</button>
-          <button id="btn-export-wav" class="btn secondary">Exportovat WAV</button>
-        </div>
+      <div class="btn-row">
+        <button id="btn-pattern" class="action-btn btn-pattern">▶ Přehrát relaxační melodii</button>
+        <button id="btn-rec" class="action-btn">● Nahrát smyčku</button>
+        <button id="btn-play-loop" class="action-btn">▶ Přehrát smyčku</button>
+        <button id="btn-export-midi" class="action-btn">⬇ Stáhnout MIDI</button>
       </div>
-    </aside>
-  </main>
+    </div>
+  </div>
 
-  <script src="app-v2.js"></script>
+  <script>
+    const NOTE_NAMES_CZ = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "H"];
+
+    function formatNoteName(midi) {
+      const pc = ((midi % 12) + 12) % 12;
+      const oct = Math.floor(midi / 12) - 1;
+      return { name: NOTE_NAMES_CZ[pc], oct, pc };
+    }
+
+    function getMirrorMidi(midi) {
+      const oct = Math.floor(midi / 12);
+      const pc = ((midi % 12) + 12) % 12;
+      const mirrorPc = ((4 - pc) % 12 + 12) % 12;
+      return oct * 12 + mirrorPc;
+    }
+
+    // Předdefinované relaxační harmonické melodie (MIDI tóny + doprovodné basové/akordové tóny)
+    const RELAX_MELODIES = {
+      melody_lotus: {
+        title: "Lotosový květ",
+        notes: [
+          { m: 60, bass: 48, dur: 1.8 }, // C4 + C3
+          { m: 64, bass: null, dur: 1.4 }, // E4
+          { m: 67, bass: null, dur: 1.4 }, // G4
+          { m: 71, bass: 55, dur: 2.0 }, // H4 + G3
+          { m: 69, bass: 57, dur: 1.8 }, // A4 + A3
+          { m: 67, bass: null, dur: 1.4 }, // G4
+          { m: 64, bass: 52, dur: 1.6 }, // E4 + E3
+          { m: 62, bass: 50, dur: 2.2 }  // D4 + D3
+        ]
+      },
+      melody_stars: {
+        title: "Hvězdný prach (Lydická)",
+        notes: [
+          { m: 60, bass: 48, dur: 1.6 }, // C4
+          { m: 67, bass: null, dur: 1.5 }, // G4
+          { m: 66, bass: 54, dur: 1.8 }, // F#4 (lydická kvarta)
+          { m: 67, bass: null, dur: 1.4 }, // G4
+          { m: 71, bass: 52, dur: 1.9 }, // H4
+          { m: 69, bass: null, dur: 1.4 }, // A4
+          { m: 67, bass: 55, dur: 1.6 }, // G4
+          { m: 64, bass: 48, dur: 2.2 }  // E4
+        ]
+      },
+      melody_satie: {
+        title: "Večerní klid",
+        notes: [
+          { m: 66, bass: 50, dur: 2.0 }, // F#4 + D3
+          { m: 69, bass: null, dur: 1.5 }, // A4
+          { m: 67, bass: 55, dur: 1.8 }, // G4 + G3
+          { m: 66, bass: null, dur: 1.5 }, // F#4
+          { m: 61, bass: 49, dur: 1.8 }, // C#4
+          { m: 59, bass: 47, dur: 1.6 }, // H3
+          { m: 61, bass: null, dur: 1.5 }, // C#4
+          { m: 62, bass: 50, dur: 2.4 }  // D4 + D3
+        ]
+      },
+      melody_mirror: {
+        title: "Zrcadlový dialog D–A♭",
+        notes: [
+          { m: 62, bass: 50, dur: 1.8, mirror: true }, // D4 (osa)
+          { m: 64, bass: 52, dur: 1.6, mirror: true }, // E4 <-> C4
+          { m: 67, bass: 55, dur: 1.8, mirror: true }, // G4 <-> A3
+          { m: 69, bass: 57, dur: 1.6, mirror: true }, // A4 <-> G3
+          { m: 71, bass: 59, dur: 1.9, mirror: true }, // H4 <-> F3
+          { m: 68, bass: 56, dur: 2.2, mirror: true }  // G#4 / Ab4 (osa)
+        ]
+      }
+    };
+
+    class AudioSynth {
+      constructor() {
+        this.ctx = null; this.master = null; this.reverb = null; this.wetGain = null;
+        this.rainGain = null; this.oceanGain = null;
+        this.instrument = "harp"; this.a4 = 432; this.drone = null;
+        this.masterLevel = 0.75; this.reverbLevel = 0.45; this.droneLevel = 0.35;
+        this.rainLevel = 0; this.oceanLevel = 0;
+      }
+
+      init() {
+        if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.masterLevel;
+
+        this.reverb = this.ctx.createConvolver();
+        const len = Math.floor(this.ctx.sampleRate * 3.0);
+        const buf = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const ch = buf.getChannelData(c);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.3);
+        }
+        this.reverb.buffer = buf;
+
+        this.wetGain = this.ctx.createGain();
+        this.wetGain.gain.value = this.reverbLevel;
+        this.master.connect(this.ctx.destination);
+        this.master.connect(this.wetGain);
+        this.wetGain.connect(this.reverb);
+        this.reverb.connect(this.ctx.destination);
+
+        this.initNatureSounds();
+      }
+
+      initNatureSounds() {
+        const bufferSize = this.ctx.sampleRate * 4;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const out = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.16;
+        }
+
+        const rainSrc = this.ctx.createBufferSource();
+        rainSrc.buffer = noiseBuffer; rainSrc.loop = true;
+        const rainFilter = this.ctx.createBiquadFilter();
+        rainFilter.type = "bandpass"; rainFilter.frequency.value = 1150; rainFilter.Q.value = 0.7;
+        this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = this.rainLevel * 0.35;
+        rainSrc.connect(rainFilter); rainFilter.connect(this.rainGain); this.rainGain.connect(this.master);
+        rainSrc.start();
+
+        const oceanSrc = this.ctx.createBufferSource();
+        oceanSrc.buffer = noiseBuffer; oceanSrc.loop = true;
+        const oceanFilter = this.ctx.createBiquadFilter();
+        oceanFilter.type = "lowpass"; oceanFilter.frequency.value = 320;
+        const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.11;
+        const lfoGain = this.ctx.createGain(); lfoGain.gain.value = 210;
+        lfo.connect(lfoGain); lfoGain.connect(oceanFilter.frequency);
+
+        this.oceanGain = this.ctx.createGain(); this.oceanGain.gain.value = this.oceanLevel * 0.45;
+        oceanSrc.connect(oceanFilter); oceanFilter.connect(this.oceanGain); this.oceanGain.connect(this.master);
+        oceanSrc.start(); lfo.start();
+      }
+
+      setRainVolume(val) {
+        this.rainLevel = val;
+        if (val > 0) this.init();
+        if (this.rainGain && this.ctx) this.rainGain.gain.setTargetAtTime(val * 0.35, this.ctx.currentTime, 0.08);
+      }
+
+      setOceanVolume(val) {
+        this.oceanLevel = val;
+        if (val > 0) this.init();
+        if (this.oceanGain && this.ctx) this.oceanGain.gain.setTargetAtTime(val * 0.45, this.ctx.currentTime, 0.08);
+      }
+
+      setMasterVolume(val) {
+        this.masterLevel = val;
+        if (this.master && this.ctx) this.master.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+      }
+
+      setReverbVolume(val) {
+        this.reverbLevel = val;
+        if (this.wetGain && this.ctx) this.wetGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+      }
+
+      setDroneVolume(val) {
+        this.droneLevel = val;
+        if (this.drone && this.ctx) this.drone.g.gain.setTargetAtTime(val * 0.4, this.ctx.currentTime, 0.06);
+      }
+
+      freq(midi) { return this.a4 * Math.pow(2, (midi - 69) / 12); }
+
+      play(midi, duration = 1.8, delay = 0, gainScale = 1.0) {
+        this.init();
+        const now = this.ctx.currentTime + delay;
+        const f = this.freq(midi);
+        const osc1 = this.ctx.createOscillator(), osc2 = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter(), env = this.ctx.createGain();
+        filter.type = "lowpass";
+
+        if (this.instrument === "harp") {
+          osc1.type = "triangle"; osc2.type = "sine";
+          osc1.frequency.setValueAtTime(f, now); osc2.frequency.setValueAtTime(f * 2, now);
+          filter.frequency.setValueAtTime(f * 4.5, now);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(140, f * 1.1), now + duration);
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.26 * gainScale, now + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        } else if (this.instrument === "bowl") {
+          osc1.type = "sine"; osc2.type = "sine";
+          osc1.frequency.setValueAtTime(f, now); osc2.frequency.setValueAtTime(f * 2.756, now);
+          filter.frequency.setValueAtTime(2200, now);
+          duration *= 1.7;
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.22 * gainScale, now + 0.12);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        } else {
+          osc1.type = "sine"; osc2.type = "triangle";
+          osc1.frequency.setValueAtTime(f, now); osc2.frequency.setValueAtTime(f * 1.002, now);
+          filter.frequency.setValueAtTime(1600, now);
+          duration *= 1.25;
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.24 * gainScale, now + 0.03);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        }
+
+        const sub = this.ctx.createGain(); sub.gain.value = 0.32;
+        osc1.connect(filter); osc2.connect(sub); sub.connect(filter);
+        filter.connect(env); env.connect(this.master);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + duration + 0.05); osc2.stop(now + duration + 0.05);
+      }
+
+      setDrone(enabled) {
+        this.init();
+        const now = this.ctx.currentTime;
+        if (enabled && !this.drone) {
+          const f = this.freq(36);
+          const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o1.type = "sine"; o2.type = "triangle";
+          o1.frequency.value = f; o2.frequency.value = f * 1.5;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(this.droneLevel * 0.4, now + 1.0);
+          o1.connect(g); o2.connect(g); g.connect(this.master);
+          o1.start(now); o2.start(now);
+          this.drone = { o1, o2, g };
+        } else if (!enabled && this.drone) {
+          const { o1, o2, g } = this.drone;
+          g.gain.setTargetAtTime(0.0001, now, 0.35);
+          setTimeout(() => { o1.stop(); o2.stop(); }, 1400);
+          this.drone = null;
+        }
+      }
+    }
+
+    const synth = new AudioSynth();
+    const canvas = document.getElementById("tonnetz-canvas");
+    const ctx = canvas.getContext("2d");
+    const readout = document.getElementById("chord-readout");
+
+    let viewMode = "2d", rotX = 0.55, rotY = 0.35, isDragging3D = false, lastPointer = { x: 0, y: 0 };
+    let nodes = [], triangles = [], activeNotes = new Map(), activeTriangles = [];
+    let isRecording = false, recStart = 0, loopEvents = [], patternInterval = null, currentBpm = 52;
+
+    function buildTonnetzMesh() {
+      nodes = []; triangles = [];
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const stepX = Math.max(54, Math.min(72, w / 9.5));
+      const stepY = stepX * Math.sin(Math.PI / 3);
+      const cols = Math.ceil(w / stepX) + 3, rows = Math.ceil(h / stepY) + 3;
+      const startCol = -Math.floor(cols / 2), startRow = -Math.floor(rows / 2);
+      const gridMap = new Map();
+
+      for (let r = startRow; r < startRow + rows; r++) {
+        for (let c = startCol; c < startCol + cols; c++) {
+          const x = w / 2 + c * stepX + (r % 2 !== 0 ? stepX / 2 : 0);
+          const y = h / 2 + r * stepY;
+          const q = c - Math.floor(r / 2);
+          const midi = 60 + q * 7 + r * 4;
+          const normMidi = 48 + (((midi - 48) % 36 + 36) % 36);
+          const info = formatNoteName(normMidi);
+          const node = { id: `${r},${c}`, r, c, x, y, midi: normMidi, name: info.name, oct: info.oct, pc: info.pc };
+          nodes.push(node); gridMap.set(node.id, node);
+        }
+      }
+
+      nodes.forEach(n => {
+        const right = gridMap.get(`${n.r},${n.c + 1}`);
+        const downRight = n.r % 2 === 0 ? gridMap.get(`${n.r + 1},${n.c}`) : gridMap.get(`${n.r + 1},${n.c + 1}`);
+        const downLeft = n.r % 2 === 0 ? gridMap.get(`${n.r + 1},${n.c - 1}`) : gridMap.get(`${n.r + 1},${n.c}`);
+        if (right && downRight) {
+          triangles.push({ pts: [n, right, downRight], type: "major", label: `${n.name} dur (${n.name}–${downRight.name}–${right.name})` });
+        }
+        if (downLeft && downRight) {
+          triangles.push({ pts: [n, downLeft, downRight], type: "minor", label: `${downLeft.name.toLowerCase()} moll (${downLeft.name}–${downRight.name}–${n.name})` });
+        }
+      });
+    }
+
+    function activateMidi(midi, durationMs = 1100, gainScale = 1.0) {
+      synth.play(midi, durationMs / 1000, 0, gainScale);
+      activeNotes.set(midi, performance.now() + durationMs);
+      if (isRecording) loopEvents.push({ time: (performance.now() - recStart) / 1000, midi });
+      if (document.getElementById("mirror-toggle").checked) {
+        const mMidi = getMirrorMidi(midi);
+        synth.play(mMidi, durationMs / 1000, 0.04, gainScale * 0.85);
+        activeNotes.set(mMidi, performance.now() + durationMs);
+      }
+    }
+
+    function activateNode(node, durationMs = 950) {
+      activateMidi(node.midi, durationMs, 1.0);
+    }
+
+    function activateTriangle(tri, durationMs = 1350) {
+      tri.pts.forEach((p, idx) => {
+        synth.play(p.midi, durationMs / 1000, idx * 0.03);
+        activeNotes.set(p.midi, performance.now() + durationMs);
+        if (isRecording) loopEvents.push({ time: (performance.now() - recStart) / 1000 + idx * 0.03, midi: p.midi });
+      });
+      activeTriangles.push({ pts: tri.pts, type: tri.type, expires: performance.now() + durationMs });
+      const cls = tri.type === "major" ? "major-txt" : "minor-txt";
+      readout.innerHTML = `<span class="${cls}">${tri.label}</span>`;
+    }
+
+    function draw2D(now) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "rgba(71, 85, 105, 0.32)";
+      triangles.forEach(tri => {
+        ctx.beginPath();
+        ctx.moveTo(tri.pts[0].x, tri.pts[0].y);
+        ctx.lineTo(tri.pts[1].x, tri.pts[1].y);
+        ctx.lineTo(tri.pts[2].x, tri.pts[2].y);
+        ctx.closePath();
+        ctx.stroke();
+      });
+
+      activeTriangles = activeTriangles.filter(t => t.expires > now);
+      activeTriangles.forEach(tri => {
+        const alpha = Math.min(1, (tri.expires - now) / 400);
+        ctx.beginPath();
+        ctx.moveTo(tri.pts[0].x, tri.pts[0].y);
+        ctx.lineTo(tri.pts[1].x, tri.pts[1].y);
+        ctx.lineTo(tri.pts[2].x, tri.pts[2].y);
+        ctx.closePath();
+        if (tri.type === "major") {
+          ctx.fillStyle = `rgba(234, 179, 8, ${0.32 * alpha})`;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${0.95 * alpha})`;
+        } else {
+          ctx.fillStyle = `rgba(168, 85, 247, ${0.35 * alpha})`;
+          ctx.strokeStyle = `rgba(192, 132, 252, ${0.95 * alpha})`;
+        }
+        ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
+      });
+
+      const nodeRadius = 18;
+      nodes.forEach(n => {
+        if (n.x < -25 || n.x > w + 25 || n.y < -25 || n.y > h + 25) return;
+        const isActive = activeNotes.has(n.midi);
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, isActive ? nodeRadius + 2 : nodeRadius, 0, Math.PI * 2);
+        if (isActive) { ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 16; }
+        else { ctx.fillStyle = "#161e2e"; ctx.shadowBlur = 0; }
+        ctx.fill(); ctx.shadowBlur = 0;
+        ctx.lineWidth = isActive ? 2.2 : 1.3;
+        ctx.strokeStyle = isActive ? "#e0f2fe" : "#334155";
+        ctx.stroke();
+
+        ctx.fillStyle = isActive ? "#090d16" : "#e2e8f0";
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(n.name, n.x, n.y - 2);
+
+        ctx.fillStyle = isActive ? "#0f172a" : "#64748b";
+        ctx.font = "500 9px system-ui, sans-serif";
+        ctx.fillText(n.oct, n.x, n.y + 10);
+      });
+    }
+
+    function project3D(u, v, cx, cy, R, r) {
+      const x = (R + r * Math.cos(v)) * Math.cos(u);
+      const y = (R + r * Math.cos(v)) * Math.sin(u);
+      const z = r * Math.sin(v);
+      const y1 = y * Math.cos(rotX) - z * Math.sin(rotX);
+      const z1 = y * Math.sin(rotX) + z * Math.cos(rotX);
+      const x2 = x * Math.cos(rotY) + z1 * Math.sin(rotY);
+      const z2 = -x * Math.sin(rotY) + z1 * Math.cos(rotY);
+      const scale = 380 / (380 + z2);
+      return { px: cx + x2 * scale, py: cy + y1 * scale, z: z2, scale };
+    }
+
+    function draw3DTorus() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.28, r = Math.min(w, h) * 0.13;
+
+      const activePcs = new Set();
+      for (const midi of activeNotes.keys()) activePcs.add(((midi % 12) + 12) % 12);
+
+      ctx.beginPath();
+      for (let k = 0; k <= 64; k++) {
+        const t = (k / 64) * Math.PI * 2;
+        const p = project3D(t, t, cx, cy, R, r);
+        if (k === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+      ctx.lineWidth = 2; ctx.stroke();
+
+      for (let m = 0; m < 4; m++) {
+        ctx.beginPath();
+        const uF = (m / 4) * Math.PI * 2;
+        for (let s = 0; s <= 32; s++) {
+          const p = project3D(uF, (s / 32) * Math.PI * 2, cx, cy, R, r);
+          if (s === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1.2; ctx.stroke();
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const u = (i / 12) * Math.PI * 2;
+        for (let j = 0; j < 12; j++) {
+          const v = (j / 12) * Math.PI * 2;
+          const pc = ((i * 7 + j * 4) % 12 + 12) % 12;
+          const isActive = activePcs.has(pc);
+          const isAxis = pc === 2 || pc === 8;
+          const p = project3D(u, v, cx, cy, R, r);
+
+          ctx.beginPath();
+          ctx.arc(p.px, p.py, isActive ? 8 * p.scale : 3.5 * p.scale, 0, Math.PI * 2);
+          ctx.fillStyle = isActive ? "#38bdf8" : isAxis ? "#c084fc" : (p.z < 0 ? "#cbd5e1" : "#334155");
+          ctx.fill();
+
+          if (isActive && p.z < 50) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 11px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(NOTE_NAMES_CZ[pc], p.px, p.py - 11);
+          }
+        }
+      }
+    }
+
+    function renderLoop() {
+      const now = performance.now();
+      for (const [midi, exp] of activeNotes.entries()) { if (exp <= now) activeNotes.delete(midi); }
+      if (viewMode === "2d") draw2D(now);
+      else { if (!isDragging3D) rotY += 0.005; draw3DTorus(); }
+      requestAnimationFrame(renderLoop);
+    }
+
+    function pointInTriangle(px, py, p0, p1, p2) {
+      const s = p0.y * p2.x - p0.x * p2.y + (p2.y - p0.y) * px + (p0.x - p2.x) * py;
+      const t = p0.x * p1.y - p0.y * p1.x + (p0.y - p1.y) * px + (p1.x - p0.x) * py;
+      if ((s < 0) !== (t < 0) && s !== 0 && t !== 0) return false;
+      const A = -p1.y * p2.x + p0.y * (p2.x - p1.x) + p0.x * (p1.y - p2.y) + p1.x * p2.y;
+      return A < 0 ? (s <= 0 && s + t >= A) : (s >= 0 && s + t <= A);
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      lastPointer = { x, y };
+      if (viewMode === "3d") { isDragging3D = true; return; }
+      const hitNode = nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 21);
+      if (hitNode) { activateNode(hitNode); readout.textContent = `${hitNode.name} (${hitNode.oct})`; return; }
+      const hitTri = triangles.find(tri => pointInTriangle(x, y, tri.pts[0], tri.pts[1], tri.pts[2]));
+      if (hitTri) activateTriangle(hitTri);
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (!isDragging3D || viewMode !== "3d") return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      rotY += (x - lastPointer.x) * 0.012;
+      rotX += (y - lastPointer.y) * 0.012;
+      lastPointer = { x, y };
+    });
+
+    window.addEventListener("pointerup", () => { isDragging3D = false; });
+
+    const btn2D = document.getElementById("btn-view-2d");
+    const btn3D = document.getElementById("btn-view-3d");
+    btn2D.addEventListener("click", () => {
+      viewMode = "2d"; btn2D.classList.add("active"); btn3D.classList.remove("active");
+      document.getElementById("grid-hint").textContent = "Kvinty (→) • Velké tercie (↘) • Malé tercie (↙) • Klávesy A–L";
+    });
+    btn3D.addEventListener("click", () => {
+      viewMode = "3d"; btn3D.classList.add("active"); btn2D.classList.remove("active");
+      document.getElementById("grid-hint").textContent = "Tažením myší nebo prstem otáčejte 3D toroidem";
+    });
+
+    document.getElementById("vol-master").addEventListener("input", e => {
+      document.getElementById("val-master").textContent = `${e.target.value} %`;
+      synth.setMasterVolume(Number(e.target.value) / 100);
+    });
+    document.getElementById("vol-reverb").addEventListener("input", e => {
+      document.getElementById("val-reverb").textContent = `${e.target.value} %`;
+      synth.setReverbVolume(Number(e.target.value) / 100);
+    });
+    document.getElementById("vol-drone").addEventListener("input", e => {
+      document.getElementById("val-drone").textContent = `${e.target.value} %`;
+      synth.setDroneVolume(Number(e.target.value) / 100);
+    });
+    document.getElementById("vol-rain").addEventListener("input", e => {
+      document.getElementById("val-rain").textContent = `${e.target.value} %`;
+      synth.setRainVolume(Number(e.target.value) / 100);
+    });
+    document.getElementById("vol-ocean").addEventListener("input", e => {
+      document.getElementById("val-ocean").textContent = `${e.target.value} %`;
+      synth.setOceanVolume(Number(e.target.value) / 100);
+    });
+
+    const HOME_KEYS = ["a", "s", "d", "f", "g", "h", "j", "k", "l"];
+    window.addEventListener("keydown", e => {
+      if (e.repeat) return;
+      const idx = HOME_KEYS.indexOf(e.key.toLowerCase());
+      if (idx !== -1) {
+        const midNodes = nodes.filter(n => n.y > canvas.clientHeight * 0.3 && n.y < canvas.clientHeight * 0.7).sort((a, b) => a.x - b.x);
+        if (midNodes[idx]) { activateNode(midNodes[idx]); readout.textContent = `${midNodes[idx].name} (${midNodes[idx].oct})`; }
+      }
+    });
+
+    document.getElementById("instrument-select").addEventListener("change", e => synth.instrument = e.target.value);
+    document.getElementById("drone-toggle").addEventListener("change", e => synth.setDrone(e.target.checked));
+    document.getElementById("tuning-432-toggle").addEventListener("change", e => {
+      synth.a4 = e.target.checked ? 432 : 440;
+      document.getElementById("tuning-indicator").textContent = e.target.checked ? "432 Hz • Čistá harmonie" : "440 Hz • Standardní ladění";
+    });
+
+    const btnPattern = document.getElementById("btn-pattern");
+    let step = 0;
+
+    function runPatternStep() {
+      const sel = document.getElementById("pattern-select");
+      const mode = sel.value;
+      const stepMs = Math.round(60000 / currentBpm);
+
+      // 1. Přehrávání komponovaných relaxačních melodií
+      if (RELAX_MELODIES[mode]) {
+        const mel = RELAX_MELODIES[mode];
+        const noteObj = mel.notes[step % mel.notes.length];
+        const info = formatNoteName(noteObj.m);
+
+        activateMidi(noteObj.m, stepMs * 1.15, 1.0);
+        if (noteObj.bass) {
+          activateMidi(noteObj.bass, stepMs * 1.8, 0.55);
+        }
+        if (noteObj.mirror) {
+          const mMidi = getMirrorMidi(noteObj.m);
+          synth.play(mMidi, (stepMs * 1.1) / 1000, 0.18, 0.8);
+          activeNotes.set(mMidi, performance.now() + stepMs * 1.1);
+          readout.textContent = `${mel.title}: ${info.name} ↔ ${formatNoteName(mMidi).name}`;
+        } else {
+          readout.textContent = `${mel.title}: ${info.name} (${info.oct})`;
+        }
+        step++;
+        return;
+      }
+
+      // 2. Akordové a generativní paterny
+      const pool = triangles.filter(t => t.pts.every(p => p.x > 40 && p.x < canvas.clientWidth - 40 && p.y > 40 && p.y < canvas.clientHeight - 40));
+      if (!pool.length) return;
+
+      if (mode === "relax_chords") {
+        activateTriangle(pool[step % pool.length], stepMs * 0.95);
+      } else {
+        const tri = pool[Math.floor(Math.random() * pool.length)];
+        const noteGap = Math.min(320, Math.floor(stepMs / 3.5));
+        tri.pts.forEach((p, i) => setTimeout(() => {
+          activateNode(p, stepMs * 0.85);
+          readout.textContent = `${tri.label}`;
+        }, i * noteGap));
+      }
+      step++;
+    }
+
+    function startPatternLoop() {
+      if (patternInterval) clearInterval(patternInterval);
+      const stepMs = Math.round(60000 / currentBpm);
+      patternInterval = setInterval(runPatternStep, stepMs);
+    }
+
+    document.getElementById("bpm-slider").addEventListener("input", e => {
+      currentBpm = Number(e.target.value);
+      document.getElementById("val-bpm").textContent = `${currentBpm} BPM`;
+      if (patternInterval) startPatternLoop();
+    });
+
+    document.getElementById("pattern-select").addEventListener("change", () => {
+      step = 0;
+      if (patternInterval) {
+        runPatternStep();
+        startPatternLoop();
+      }
+    });
+
+    btnPattern.addEventListener("click", () => {
+      if (patternInterval) {
+        clearInterval(patternInterval); patternInterval = null;
+        btnPattern.textContent = "▶ Přehrát relaxační melodii"; btnPattern.classList.remove("playing"); return;
+      }
+      const sel = document.getElementById("pattern-select");
+      if (sel.value === "none") sel.value = "melody_lotus";
+      step = 0;
+      btnPattern.textContent = "■ Zastavit melodii"; btnPattern.classList.add("playing");
+      runPatternStep();
+      startPatternLoop();
+    });
+
+    const btnRec = document.getElementById("btn-rec");
+    btnRec.addEventListener("click", () => {
+      isRecording = !isRecording;
+      if (isRecording) { loopEvents = []; recStart = performance.now(); btnRec.textContent = "■ Zastavit nahrávání"; btnRec.classList.add("btn-active"); }
+      else { btnRec.textContent = "● Nahrát smyčku"; btnRec.classList.remove("btn-active"); }
+    });
+
+    document.getElementById("btn-play-loop").addEventListener("click", () => {
+      loopEvents.forEach(ev => setTimeout(() => {
+        const match = nodes.find(n => n.midi === ev.midi);
+        if (match) activateNode(match, 900); else synth.play(ev.midi, 0.9);
+      }, ev.time * 1000));
+    });
+
+    document.getElementById("btn-export-midi").addEventListener("click", () => {
+      const events = loopEvents.length ? loopEvents : [{ time: 0, midi: 60 }, { time: 0.5, midi: 64 }, { time: 1.0, midi: 67 }, { time: 1.5, midi: 71 }];
+      const tpq = 480, track = [0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20], flat = [];
+      events.forEach(e => { flat.push({ t: e.time, type: 0x90, note: e.midi, v: 90 }); flat.push({ t: e.time + 0.6, type: 0x80, note: e.midi, v: 0 }); });
+      flat.sort((a, b) => a.t - b.t);
+      let last = 0;
+      flat.forEach(ev => {
+        const tick = Math.round(ev.t * 2 * tpq);
+        let d = Math.max(0, tick - last); last = tick;
+        const bytes = [d & 0x7f];
+        while ((d >>= 7)) bytes.unshift((d & 0x7f) | 0x80);
+        track.push(...bytes, ev.type, ev.note & 0x7f, ev.v);
+      });
+      track.push(0x00, 0xff, 0x2f, 0x00);
+      const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (tpq >> 8) & 0xff, tpq & 0xff];
+      const len = track.length, trkHdr = [0x4d, 0x54, 0x72, 0x6b, (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff];
+      const blob = new Blob([new Uint8Array([...header, ...trkHdr, ...track])], { type: "audio/midi" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tonnetz-melodie.mid"; a.click();
+    });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      buildTonnetzMesh();
+    }
+    window.addEventListener("resize", resize); resize(); renderLoop();
+  </script>
 </body>
 </html>
