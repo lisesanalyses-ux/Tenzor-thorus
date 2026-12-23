@@ -2,628 +2,256 @@
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Harmonická Laboratoř – Fyzika zvuku & Čisté ladění</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Harmonická Laboratoř 2D – Opravená verze</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --ji-color: #10b981;
-    --tet-color: #f59e0b;
-    --tartini-color: #ec4899;
+    --bg: #0f172a; --panel: #1e293b; --border: #334155;
+    --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+    --ji: #10b981; --tet: #f59e0b;
   }
-  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-  body {
-    margin: 0; padding: 20px; background: var(--bg); color: var(--text);
-    display: flex; flex-direction: column; gap: 16px; max-width: 1400px; margin-inline: auto;
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; touch-action: manipulation; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; }
+  
+  .top-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    background: var(--panel); padding: 12px; border-radius: 10px; border: 1px solid var(--border);
   }
-  header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    background: var(--panel); padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border);
+  .status-pill {
+    padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+    background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; cursor: pointer;
   }
-  header h1 { margin: 0; font-size: 1.35rem; color: var(--accent); }
-  header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-  .controls-bar {
-    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  }
-  .control-group {
-    display: flex; flex-direction: column; gap: 4px; background: #0f172a;
-    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
-  }
-  .control-group label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; }
-  select, input[type="number"], input[type="range"], button {
-    background: var(--panel); color: var(--text); border: 1px solid var(--border);
-    padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; cursor: pointer;
-  }
-  button:hover { border-color: var(--accent); }
-  button.active-ji { background: var(--ji-color); color: #052e16; font-weight: 700; border-color: var(--ji-color); }
-  button.active-tet { background: var(--tet-color); color: #451a03; font-weight: 700; border-color: var(--tet-color); }
-  button.danger { background: #ef4444; color: white; border-color: #ef4444; }
-  button.primary { background: var(--accent); color: #082f49; font-weight: 700; border-color: var(--accent); }
+  .status-pill.ready { background: #064e3b; color: #a7f3d0; border-color: #10b981; }
 
-  .main-grid {
-    display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px;
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, select {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
   }
-  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+  button.active-ji { background: var(--ji); color: #022c22; font-weight: bold; border-color: var(--ji); }
+  button.active-tet { background: var(--tet); color: #451a03; font-weight: bold; border-color: var(--tet); }
+  button.danger { background: #dc2626; color: white; border-color: #dc2626; }
 
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px; display: flex; flex-direction: column; gap: 12px;
-  }
-  .card h2 {
-    margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid var(--border); padding-bottom: 8px;
-  }
-  .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; background: #0f172a; color: var(--accent); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .card h2 { margin: 0 0 10px 0; font-size: 0.95rem; color: var(--accent); display: flex; justify-content: space-between; }
 
-  /* Tonnetz Grid */
-  .lattice-wrapper { overflow-x: auto; padding-bottom: 8px; }
+  /* Responzivní 2D mřížka bez rozpadání */
   .lattice-grid {
-    display: grid; grid-template-columns: repeat(7, minmax(88px, 1fr)); gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  @media (max-width: 680px) {
+    .lattice-grid { grid-template-columns: repeat(4, 1fr); }
   }
   .node-btn {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 10px 6px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border);
-    transition: all 0.1s; user-select: none;
+    padding: 10px 4px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border);
+    min-height: 62px; text-align: center;
   }
-  .node-btn.active {
-    background: var(--ji-color); color: #022c22; border-color: #a7f3d0; transform: scale(1.03);
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-  }
-  .node-btn.tet-mode.active {
-    background: var(--tet-color); color: #451a03; border-color: #fde68a;
-    box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
-  }
-  .node-ratio { font-size: 0.95rem; font-weight: 700; }
-  .node-note { font-size: 0.8rem; opacity: 0.9; }
-  .node-cents { font-size: 0.7rem; opacity: 0.75; }
+  .node-btn.active { background: var(--ji); color: #022c22; border-color: #a7f3d0; font-weight: bold; }
+  .node-btn.tet.active { background: var(--tet); color: #451a03; border-color: #fde68a; }
+  .r-main { font-size: 0.95rem; font-weight: 800; }
+  .r-sub { font-size: 0.68rem; opacity: 0.85; }
 
-  /* Guitar Fretboard */
-  .fretboard {
-    display: flex; flex-direction: column; gap: 4px; background: #291d18;
-    padding: 12px; border-radius: 8px; border: 1px solid #573d32; overflow-x: auto;
-  }
-  .string-row { display: flex; align-items: center; gap: 4px; }
-  .string-label { width: 45px; font-size: 0.75rem; color: #d6ccc2; font-weight: bold; }
-  .fret {
-    flex: 1; min-width: 48px; height: 30px; background: #3f2e26; border-right: 2px solid #94a3b8;
-    display: flex; align-items: center; justify-content: center; font-size: 0.72rem;
-    color: #f8fafc; cursor: pointer; border-radius: 3px; position: relative;
-  }
-  .fret:first-of-type { background: #1e293b; border-right: 4px solid #e2e8f0; }
-  .fret.active { background: var(--accent); color: #082f49; font-weight: bold; }
-
-  /* Visualizers */
-  canvas { width: 100%; height: 180px; background: #090d16; border-radius: 8px; border: 1px solid var(--border); }
-  .analysis-box {
-    background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
-    font-size: 0.85rem; line-height: 1.5;
-  }
-  .tartini-tag {
-    display: inline-block; background: rgba(236, 72, 153, 0.15); border: 1px solid var(--tartini-color);
-    color: #fbcfe8; padding: 2px 8px; border-radius: 6px; margin: 2px; font-size: 0.8rem;
-  }
-
-  /* Sequencer */
-  .seq-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
-  .seq-step {
-    padding: 10px 4px; text-align: center; background: #0f172a; border: 1px solid var(--border);
-    border-radius: 6px; font-size: 0.75rem; cursor: pointer;
-  }
-  .seq-step.playing { border-color: var(--accent); box-shadow: inset 0 0 10px rgba(56,189,248,0.4); }
-  .seq-step.has-notes { background: #1e3a8a; }
+  /* 2D Osciloskop */
+  canvas { width: 100%; height: 200px; background: #060911; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .info-box { background: #0f172a; padding: 10px; border-radius: 8px; font-size: 0.82rem; line-height: 1.4; margin-top: 8px; }
 </style>
 </head>
 <body>
 
-<header>
+<div class="top-bar">
   <div>
-    <h1>Harmonická Laboratoř (Just Intonation & Akustika)</h1>
-    <p>Interaktivní edukativní nástroj pro výzkum přírodních alikvotních zákonů, Eulerovy mřížky a Lissajousových obrazců</p>
+    <strong>Harmonická Laboratoř 2D</strong>
+    <div style="font-size:0.75rem; color:var(--muted);">Klikni kamkoli pro aktivaci zvuku</div>
   </div>
-  <div class="controls-bar">
-    <div class="control-group">
-      <label>Režim ladění</label>
-      <div style="display:flex; gap:4px;">
-        <button id="btnJI" class="active-ji" onclick="setTuningMode('JI')">Čisté (JI)</button>
-        <button id="btnTET" onclick="setTuningMode('12TET')">12-TET (Klavír)</button>
-      </div>
-    </div>
-    <div class="control-group">
-      <label>Základní tón (1/1)</label>
-      <select id="baseFreq" onchange="updateBaseFreq()">
-        <option value="130.81">C3 (130.81 Hz)</option>
-        <option value="146.83">D3 (146.83 Hz)</option>
-        <option value="164.81">E3 (164.81 Hz)</option>
-        <option value="220.00">A3 (220.00 Hz)</option>
-        <option value="261.63" selected>C4 (261.63 Hz)</option>
-      </select>
-    </div>
-    <div class="control-group">
-      <label>Tvar vlny (Alikvoty)</label>
-      <select id="waveType">
-        <option value="triangle">Trojúhelník (jemné alikvoty)</option>
-        <option value="sine">Sinus (čistý základ 1f)</option>
-        <option value="sawtooth">Pila (všechny alikvoty 1f,2f,3f...)</option>
-        <option value="square">Obdélník (liché alikvoty 1f,3f,5f...)</option>
-      </select>
-    </div>
-    <div class="control-group">
-      <label>Filtr (Hz): <span id="filterVal">2400</span></label>
-      <input type="range" id="filterFreq" min="200" max="8000" value="2400" oninput="updateFilter(this.value)">
-    </div>
-    <div class="control-group">
-      <label>Akce</label>
-      <div style="display:flex; gap:4px;">
-        <button class="danger" onclick="panicStop()">Zastavit vše</button>
-        <button class="primary" onclick="exportScala()">Export .SCL</button>
-      </div>
-    </div>
-  </div>
-</header>
-
-<div class="main-grid">
-  <!-- Left Column: Harmonic Lattice & Fretboard -->
-  <div style="display:flex; flex-direction:column; gap:16px;">
-    <div class="card">
-      <h2>
-        <span>1. Prvočíselná harmonická mřížka (Eulerův Tonnetz – 13-limit)</span>
-        <span class="badge">Kliknutím zapneš/vypneš tón</span>
-      </h2>
-      <div style="display:flex; flex-wrap:wrap; gap:6px;">
-        <button onclick="loadPreset([ [1,1], [5,4], [3,2] ])">Durový kvintakord (4:5:6)</button>
-        <button onclick="loadPreset([ [1,1], [6,5], [3,2] ])">Mollový kvintakord (10:12:15)</button>
-        <button onclick="loadPreset([ [1,1], [5,4], [3,2], [7,4] ])">Barbershop 7 (4:5:6:7)</button>
-        <button onclick="loadPreset([ [1,1], [5,4], [3,2], [7,4], [9,8], [11,8], [13,8] ])">Spektrální 13-limit</button>
-        <button onclick="loadPreset([ [1,1], [9,8], [5,4], [3,2], [27,16] ])">Čistá pentatonika</button>
-      </div>
-      <div class="lattice-wrapper">
-        <div class="lattice-grid" id="latticeGrid"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>2. Kytarový hmatník (Porovnání 12-TET pražců a čistých poměrů)</span>
-        <select id="guitarTuning" onchange="renderFretboard()">
-          <option value="standard">Standardní (E-A-D-G-B-E)</option>
-          <option value="fourths">Čisté kvarty (E-A-D-G-C-F)</option>
-          <option value="openC">Otevřené alikvotní C (C-G-C-G-C-E)</option>
-        </select>
-      </h2>
-      <div class="fretboard" id="fretboard"></div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>3. Krokový sekvencer & Looper</span>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <label style="font-size:0.8rem;">BPM:</label>
-          <input type="number" id="bpmInput" value="110" min="40" max="240" style="width:65px;">
-          <button id="seqPlayBtn" class="primary" onclick="toggleSequencer()">▶ Spustit smyčku</button>
-          <button onclick="clearSequencer()">Vymazat</button>
-        </div>
-      </h2>
-      <p style="margin:0; font-size:0.78rem; color:var(--muted);">Nastav akord na mřížce a klikni na krok (1–8) pro jeho uložení do smyčky.</p>
-      <div class="seq-grid" id="seqGrid"></div>
-    </div>
-  </div>
-
-  <!-- Right Column: Oscilloscope, Harmonic Spectrum & Tartini Analysis -->
-  <div style="display:flex; flex-direction:column; gap:16px;">
-    <div class="card">
-      <h2>
-        <span>4. Lissajousův osciloskop (Geometrie fázového uzamčení)</span>
-        <span class="badge">X = Základní tón | Y = Součet všech tónů</span>
-      </h2>
-      <canvas id="lissajousCanvas" width="500" height="220"></canvas>
-      <div style="font-size:0.78rem; color:var(--muted);">
-        <strong>Edukativní tip:</strong> V režimu <em>Čisté (JI)</em> se obrazec zastaví v dokonalém geometrickém uzlu. Přepni na <em>12-TET</em> a sleduj, jak se obrazec začne otáčet – to je vizuální důkaz akustických rázů!
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>5. Akustická analýza & Tartiniho rozdílové tóny</span>
-        <span class="badge" id="activeCountBadge">0 aktivních tónů</span>
-      </h2>
-      <div class="analysis-box" id="analysisBox">
-        Zvol alespoň dva tóny na harmonické mřížce pro výpočet poměrů frekvencí, akustických rázů a Tartiniho rozdílových tónů.
-      </div>
-    </div>
-
-    <div class="card">
-      <h2><span>6. Pedagogický průvodce experimenty</span></h2>
-      <div class="analysis-box" style="font-size:0.8rem;">
-        <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px;">
-          <li><strong>Experiment 1 (Konsonance 4:5:6):</strong> Klikni na preset <em>Durový kvintakord</em>. Poslouchej klidný souzvuk. Poté nahoře přepni na <em>12-TET</em> – uslyšíš jemné chvění (cca 3–4 rázy/s) způsobené rozladěním velké tercie o +14 centů.</li>
-          <li><strong>Experiment 2 (7. alikvotní tón):</strong> Zapni <em>Barbershop 7 (4:5:6:7)</em> v čistém ladění. Sedmička (7/4) zcela splyne s akordem. V 12-TET zní tentýž akord ostře a neklidně.</li>
-          <li><strong>Experiment 3 (Tartiniho tóny):</strong> Zapni tóny <strong>5/4</strong> a <strong>3/2</strong> (rozdíl je 3/2 − 5/4 = <strong>1/4</strong>). V panelu analýzy uvidíš vznik virtuálního sub-basu o dvě oktávy níže!</li>
-        </ul>
-      </div>
-    </div>
+  <div id="audioStatus" class="status-pill" onclick="unlockAudio()">🔇 Klikni pro zapnutí zvuku</div>
+  <div class="controls">
+    <button id="btnJI" class="active-ji" onclick="setMode('JI')">Čisté (JI)</button>
+    <button id="btnTET" onclick="setMode('12TET')">12-TET</button>
+    <select id="waveSel" onchange="updateWave()">
+      <option value="triangle">Trojúhelník</option>
+      <option value="sine">Sinus</option>
+      <option value="sawtooth">Pila (Alikvoty)</option>
+    </select>
+    <button class="danger" onclick="stopAll()">Stop</button>
   </div>
 </div>
 
-<script>
-// --- AUDIO ENGINE ---
-let audioCtx = null;
-let masterGain = null;
-let biquadFilter = null;
-let tuningMode = 'JI'; // 'JI' or '12TET'
-let baseFreq = 261.63;
-const activeVoices = new Map(); // key: id, value: { osc, gain, freq, ratioNum, ratioDen, label }
+<div class="card">
+  <h2>
+    <span>2D Harmonická mřížka (Poměry frekvencí)</span>
+    <span id="countLabel" style="font-size:0.8rem; color:var(--muted);">0 tónů</span>
+  </h2>
+  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+    <button onclick="preset([[1,1],[5,4],[3,2]])">Dur (4:5:6)</button>
+    <button onclick="preset([[1,1],[6,5],[3,2]])">Moll (10:12:15)</button>
+    <button onclick="preset([[1,1],[5,4],[3,2],[7,4]])">Alikvotní 7 (4:5:6:7)</button>
+  </div>
+  <div class="lattice-grid" id="grid"></div>
+</div>
 
-// Harmonická mřížka (uspořádání podle kvint horizontálně a tercií/alikvotů vertikálně)
-const latticeRows = [
-  // Row 0: 11-limit & 13-limit alikvoty
-  [
-    { n: 16, d: 13, name: "13-sub" }, { n: 11, d: 9, name: "11/9" }, { n: 13, d: 10, name: "13/10" },
-    { n: 11, d: 8, name: "11. alikvot" }, { n: 13, d: 8, name: "13. alikvot" }, { n: 7, d: 4, name: "7. alikvot" }, { n: 15, d: 8, name: "Vel. septima" }
-  ],
-  // Row 1: Velké tercie nad kvintovou řadou (5-limit +)
-  [
-    { n: 5, d: 4, name: "Čistá 3" }, { n: 15, d: 8, name: "Čistá 7" }, { n: 9, d: 8, name: "Vel. sekunda" },
-    { n: 5, d: 3, name: "Vel. sexta" }, { n: 45, d: 32, name: "Tritonus" }, { n: 15, d: 16, name: "Malá 2" }, { n: 25, d: 16, name: "Zvět. 5" }
-  ],
-  // Row 2: Základní kvintová osa (Pythagorejské jádro)
-  [
-    { n: 4, d: 3, name: "Čistá 4" }, { n: 1, d: 1, name: "ZÁKLAD 1/1" }, { n: 3, d: 2, name: "Čistá 5" },
-    { n: 9, d: 8, name: "Kvinta kvinty" }, { n: 27, d: 16, name: "Pyth. 6" }, { n: 81, d: 64, name: "Pyth. 3" }, { n: 2, d: 1, name: "OKTÁVA 2/1" }
-  ],
-  // Row 3: Malé tercie pod kvintovou řadou (5-limit -)
-  [
-    { n: 16, d: 15, name: "Půltón" }, { n: 8, d: 5, name: "Malá 6" }, { n: 6, d: 5, name: "Čistá m3" },
-    { n: 9, d: 5, name: "Malá 7" }, { n: 27, d: 20, name: "Čistá 4+" }, { n: 81, d: 80, name: "Synton. koma" }, { n: 7, d: 6, name: "Sept. m3" }
-  ]
+<div class="card">
+  <h2><span>2D Lissajousův obrazec (Fázové uzamčení vln)</span></h2>
+  <canvas id="scope" width="600" height="240"></canvas>
+  <div class="info-box" id="analysis">Vyber tóny na mřížce výše. V čistém ladění (JI) obrazec stojí, v 12-TET rotuje.</div>
+</div>
+
+<script>
+let ctx = null;
+let master = null;
+let mode = 'JI';
+const base = 261.63; // C4
+const voices = new Map();
+
+const ratios = [
+  { n: 1, d: 1, name: "Základ 1/1" }, { n: 9, d: 8, name: "Sekunda 9/8" }, { n: 5, d: 4, name: "Čistá 3" },
+  { n: 4, d: 3, name: "Čistá 4" }, { n: 3, d: 2, name: "Čistá 5" }, { n: 5, d: 3, name: "Čistá 6" },
+  { n: 7, d: 4, name: "Alikvot 7" }, { n: 15, d: 8, name: "Čistá 7" }, { n: 2, d: 1, name: "Oktáva 2/1" },
+  { n: 6, d: 5, name: "Malá 3" }, { n: 8, d: 5, name: "Malá 6" }, { n: 11, d: 8, name: "Alikvot 11" },
+  { n: 13, d: 8, name: "Alikvot 13" }, { n: 7, d: 6, name: "Sept. m3" }
 ];
 
-function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    biquadFilter = audioCtx.createBiquadFilter();
-    biquadFilter.type = 'lowpass';
-    biquadFilter.frequency.value = parseFloat(document.getElementById('filterFreq').value);
-
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.25;
-
-    biquadFilter.connect(masterGain);
-    masterGain.connect(audioCtx.destination);
-    startOscilloscope();
+function unlockAudio() {
+  if (!ctx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    master.gain.value = 0.25;
+    master.connect(ctx.destination);
+    startScope();
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (ctx.state === 'suspended') {
+    ctx.resume();
+  }
+  const pill = document.getElementById('audioStatus');
+  pill.textContent = '🔊 Zvuk aktivní';
+  pill.classList.add('ready');
 }
 
-function ratioToCents(n, d) {
-  return 1200 * Math.log2(n / d);
+function getFreq(n, d) {
+  if (mode === 'JI') return base * (n / d);
+  const semi = Math.round(12 * Math.log2(n / d));
+  return base * Math.pow(2, semi / 12);
 }
 
-function getFrequency(n, d) {
-  const jiFreq = baseFreq * (n / d);
-  if (tuningMode === 'JI') return jiFreq;
-  // Převod na nejbližší půltón v 12-TET
-  const semitones = Math.round(12 * Math.log2(n / d));
-  return baseFreq * Math.pow(2, semitones / 12);
-}
-
-function toggleVoice(id, n, d, label) {
-  initAudio();
-  if (activeVoices.has(id)) {
-    const v = activeVoices.get(id);
-    v.gain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
-    setTimeout(() => { v.osc.stop(); v.osc.disconnect(); }, 100);
-    activeVoices.delete(id);
+function toggleTone(n, d, name) {
+  unlockAudio();
+  const id = `${n}/${d}`;
+  if (voices.has(id)) {
+    const v = voices.get(id);
+    v.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
+    setTimeout(() => { try { v.osc.stop(); v.osc.disconnect(); } catch(e){} }, 60);
+    voices.delete(id);
   } else {
-    const freq = getFrequency(n, d);
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = document.getElementById('waveType').value;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-    gain.gain.setTargetAtTime(0.35, audioCtx.currentTime, 0.03);
-
+    const freq = getFreq(n, d);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = document.getElementById('waveSel').value;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.02);
     osc.connect(gain);
-    gain.connect(biquadFilter);
+    gain.connect(master);
     osc.start();
-
-    activeVoices.set(id, { osc, gain, freq, n, d, label });
+    voices.set(id, { osc, gain, freq, n, d, name });
   }
-  updateUIStates();
-  updateAcousticAnalysis();
+  renderGrid();
+  updateInfo();
 }
 
-function panicStop() {
-  activeVoices.forEach((v) => {
-    try { v.osc.stop(); v.osc.disconnect(); } catch(e){}
+function stopAll() {
+  voices.forEach(v => { try { v.osc.stop(); v.osc.disconnect(); } catch(e){} });
+  voices.clear();
+  renderGrid();
+  updateInfo();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnJI').className = m === 'JI' ? 'active-ji' : '';
+  document.getElementById('btnTET').className = m === '12TET' ? 'active-tet' : '';
+  voices.forEach(v => {
+    v.freq = getFreq(v.n, v.d);
+    if (ctx) v.osc.frequency.setTargetAtTime(v.freq, ctx.currentTime, 0.02);
   });
-  activeVoices.clear();
-  updateUIStates();
-  updateAcousticAnalysis();
+  renderGrid();
+  updateInfo();
 }
 
-function setTuningMode(mode) {
-  tuningMode = mode;
-  document.getElementById('btnJI').className = mode === 'JI' ? 'active-ji' : '';
-  document.getElementById('btnTET').className = mode === '12TET' ? 'active-tet' : '';
-  // Okamžitě přeladit všechny právě znějící hlasy!
-  activeVoices.forEach((v) => {
-    v.freq = getFrequency(v.n, v.d);
-    if (audioCtx) v.osc.frequency.setTargetAtTime(v.freq, audioCtx.currentTime, 0.02);
+function updateWave() {
+  const w = document.getElementById('waveSel').value;
+  voices.forEach(v => { v.osc.type = w; });
+}
+
+function preset(list) {
+  stopAll();
+  list.forEach(([n, d]) => toggleTone(n, d, `${n}/${d}`));
+}
+
+function renderGrid() {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  ratios.forEach(r => {
+    const id = `${r.n}/${r.d}`;
+    const isAct = voices.has(id);
+    const btn = document.createElement('button');
+    btn.className = `node-btn ${mode === '12TET' ? 'tet' : ''} ${isAct ? 'active' : ''}`;
+    btn.onpointerdown = (e) => { e.preventDefault(); toggleTone(r.n, r.d, r.name); };
+    btn.innerHTML = `<span class="r-main">${r.n}:${r.d}</span><span class="r-sub">${r.name}</span>`;
+    g.appendChild(btn);
   });
-  renderLattice();
-  updateUIStates();
-  updateAcousticAnalysis();
+  document.getElementById('countLabel').textContent = `${voices.size} tónů`;
 }
 
-function updateBaseFreq() {
-  baseFreq = parseFloat(document.getElementById('baseFreq').value);
-  activeVoices.forEach((v) => {
-    v.freq = getFrequency(v.n, v.d);
-    if (audioCtx) v.osc.frequency.setTargetAtTime(v.freq, audioCtx.currentTime, 0.02);
-  });
-  renderLattice();
-  renderFretboard();
-  updateAcousticAnalysis();
-}
-
-function updateFilter(val) {
-  document.getElementById('filterVal').textContent = val;
-  if (biquadFilter && audioCtx) {
-    biquadFilter.frequency.setTargetAtTime(parseFloat(val), audioCtx.currentTime, 0.02);
-  }
-}
-
-function loadPreset(ratios) {
-  panicStop();
-  ratios.forEach(([n, d]) => {
-    const id = `${n}/${d}`;
-    toggleVoice(id, n, d, id);
-  });
-}
-
-// --- RENDER LATTICE ---
-function renderLattice() {
-  const grid = document.getElementById('latticeGrid');
-  grid.innerHTML = '';
-  latticeRows.forEach(row => {
-    row.forEach(item => {
-      const id = `${item.n}/${item.d}`;
-      const centsJI = ratioToCents(item.n, item.d);
-      const nearestSemi = Math.round(centsJI / 100);
-      const diffCents = (centsJI - nearestSemi * 100).toFixed(1);
-      const sign = diffCents > 0 ? '+' : '';
-
-      const btn = document.createElement('button');
-      btn.className = `node-btn ${tuningMode === '12TET' ? 'tet-mode' : ''}`;
-      btn.dataset.id = id;
-      btn.onclick = () => toggleVoice(id, item.n, item.d, item.name);
-      btn.innerHTML = `
-        <span class="node-ratio">${item.n}:${item.d}</span>
-        <span class="node-note">${item.name}</span>
-        <span class="node-cents">${centsJI.toFixed(0)}c (${sign}${diffCents}c)</span>
-      `;
-      grid.appendChild(btn);
-    });
-  });
-  updateUIStates();
-}
-
-function updateUIStates() {
-  document.querySelectorAll('.node-btn').forEach(btn => {
-    if (activeVoices.has(btn.dataset.id)) btn.classList.add('active');
-    else btn.classList.remove('active');
-  });
-  document.getElementById('activeCountBadge').textContent = `${activeVoices.size} aktivních tónů`;
-}
-
-// --- ACOUSTIC & TARTINI ANALYSIS ---
-function updateAcousticAnalysis() {
-  const box = document.getElementById('analysisBox');
-  const voices = Array.from(activeVoices.values()).sort((a, b) => a.freq - b.freq);
-  if (voices.length === 0) {
-    box.innerHTML = 'Zvol alespoň dva tóny na harmonické mřížce pro výpočet poměrů frekvencí, akustických rázů a Tartiniho rozdílových tónů.';
+function updateInfo() {
+  const box = document.getElementById('analysis');
+  const arr = Array.from(voices.values()).sort((a,b) => a.freq - b.freq);
+  if (arr.length === 0) {
+    box.textContent = 'Vyber tóny na mřížce výše. V čistém ladění (JI) obrazec stojí, v 12-TET rotuje.';
     return;
   }
-
-  let html = `<div><strong>Znějící frekvence (${tuningMode}):</strong> `;
-  html += voices.map(v => `${v.n}:${v.d} (<b>${v.freq.toFixed(2)} Hz</b>)`).join(' | ') + '</div>';
-
-  if (voices.length >= 2) {
-    html += `<div style="margin-top:8px;"><strong>Tartiniho rozdílové tóny (f₂ − f₁) a akustické rázy:</strong><br>`;
-    for (let i = 0; i < voices.length; i++) {
-      for (let j = i + 1; j < voices.length; j++) {
-        const diff = Math.abs(voices[j].freq - voices[i].freq);
-        const ratioToBase = (diff / baseFreq).toFixed(3);
-        let noteInfo = diff < 20
-          ? `⚠️ Akustické rázy (pulzování): <b>${diff.toFixed(2)} Hz</b> (úderů/s)`
-          : `🎵 Rozdílový tón: <b>${diff.toFixed(1)} Hz</b> (${ratioToBase}× základ)`;
-        html += `<span class="tartini-tag">[${voices[i].n}:${voices[i].d} & ${voices[j].n}:${voices[j].d}] → ${noteInfo}</span>`;
-      }
-    }
-    html += `</div>`;
+  let txt = `<strong>Frekvence (${mode}):</strong> ` + arr.map(v => `${v.n}:${v.d} (${v.freq.toFixed(1)} Hz)`).join(', ');
+  if (arr.length >= 2) {
+    const diff = Math.abs(arr[arr.length-1].freq - arr[0].freq);
+    txt += `<br><strong>Rozdílový tón (nejvyšší − nejnižší):</strong> ${diff.toFixed(2)} Hz`;
   }
-  box.innerHTML = html;
+  box.innerHTML = txt;
 }
 
-// --- GUITAR FRETBOARD ---
-const tunings = {
-  standard: [
-    { name: 'E4', semi: 4 }, { name: 'B3', semi: -1 }, { name: 'G3', semi: -5 },
-    { name: 'D3', semi: -10 }, { name: 'A2', semi: -15 }, { name: 'E2', semi: -20 }
-  ],
-  fourths: [
-    { name: 'F4', semi: 5 }, { name: 'C4', semi: 0 }, { name: 'G3', semi: -5 },
-    { name: 'D3', semi: -10 }, { name: 'A2', semi: -15 }, { name: 'E2', semi: -20 }
-  ],
-  openC: [
-    { name: 'E4', semi: 4 }, { name: 'C4', semi: 0 }, { name: 'G3', semi: -5 },
-    { name: 'C3', semi: -12 }, { name: 'G2', semi: -17 }, { name: 'C2', semi: -24 }
-  ]
-};
-
-function renderFretboard() {
-  const fb = document.getElementById('fretboard');
-  const sel = document.getElementById('guitarTuning').value;
-  fb.innerHTML = '';
-  tunings[sel].forEach((str, sIdx) => {
-    const row = document.createElement('div');
-    row.className = 'string-row';
-    row.innerHTML = `<div class="string-label">${str.name}</div>`;
-    for (let f = 0; f <= 12; f++) {
-      const totalSemi = str.semi + f;
-      const fret = document.createElement('div');
-      fret.className = 'fret';
-      fret.textContent = f === 0 ? '0' : f;
-      fret.onclick = () => {
-        const id = `gtr_${sIdx}_${f}`;
-        // Přibližný poměr nebo 12-TET frekvence z kytary
-        const num = Math.round(Math.pow(2, totalSemi / 12) * 100);
-        toggleVoice(id, num, 100, `${str.name}+${f}`);
-        fret.classList.toggle('active');
-      };
-      row.appendChild(fret);
-    }
-    fb.appendChild(row);
-  });
-}
-
-// --- LISSAJOUS OSCILLOSCOPE ---
-function startOscilloscope() {
-  const canvas = document.getElementById('lissajousCanvas');
-  const ctx = canvas.getContext('2d');
+function startScope() {
+  const canvas = document.getElementById('scope');
+  const c = canvas.getContext('2d');
   let phase = 0;
-
-  function draw() {
-    ctx.fillStyle = 'rgba(9, 13, 22, 0.25)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const voices = Array.from(activeVoices.values());
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const scale = Math.min(cx, cy) * 0.8;
-
-    ctx.beginPath();
-    ctx.strokeStyle = tuningMode === 'JI' ? '#10b981' : '#f59e0b';
-    ctx.lineWidth = 2;
-
-    const samples = 600;
-    for (let i = 0; i < samples; i++) {
-      const t = (i / samples) * Math.PI * 2 * 4 + phase;
-      // Osa X: Referenční základní vlna (1/1)
-      const xVal = Math.sin(t);
-      // Osa Y: Superpozice všech aktivních hlasů vůči základní frekvenci
-      let yVal = 0;
-      if (voices.length === 0) {
-        yVal = Math.cos(t);
-      } else {
-        voices.forEach(v => {
-          const relRatio = v.freq / baseFreq;
-          yVal += Math.sin(t * relRatio);
-        });
-        yVal /= voices.length;
+  function loop() {
+    c.fillStyle = 'rgba(6, 9, 17, 0.3)';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    const arr = Array.from(voices.values());
+    const cx = canvas.width / 2, cy = canvas.height / 2, rad = Math.min(cx, cy) * 0.82;
+    c.beginPath();
+    c.strokeStyle = mode === 'JI' ? '#10b981' : '#f59e0b';
+    c.lineWidth = 2.5;
+    for (let i = 0; i <= 500; i++) {
+      const t = (i / 500) * Math.PI * 2 * 4 + phase;
+      const x = Math.sin(t);
+      let y = 0;
+      if (arr.length === 0) y = Math.cos(t);
+      else {
+        arr.forEach(v => { y += Math.sin(t * (v.freq / base)); });
+        y /= arr.length;
       }
-
-      const px = cx + xVal * scale;
-      const py = cy + yVal * scale;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+      const px = cx + x * rad, py = cy + y * rad;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
-    ctx.stroke();
+    c.stroke();
     phase += 0.03;
-    requestAnimationFrame(draw);
+    requestAnimationFrame(loop);
   }
-  draw();
+  loop();
 }
 
-// --- SEQUENCER ---
-const seqSteps = Array.from({ length: 8 }, () => []);
-let seqInterval = null;
-let currentStep = 0;
-
-function renderSequencer() {
-  const grid = document.getElementById('seqGrid');
-  grid.innerHTML = '';
-  seqSteps.forEach((stepVoices, idx) => {
-    const div = document.createElement('div');
-    div.className = `seq-step ${stepVoices.length > 0 ? 'has-notes' : ''}`;
-    div.id = `step_${idx}`;
-    div.innerHTML = `<strong>Krok ${idx + 1}</strong><br>${stepVoices.length} tónů`;
-    div.onclick = () => {
-      // Uloží aktuálně znějící akord do tohoto kroku
-      seqSteps[idx] = Array.from(activeVoices.values()).map(v => ({ n: v.n, d: v.d, label: v.label }));
-      renderSequencer();
-    };
-    grid.appendChild(div);
-  });
-}
-
-function toggleSequencer() {
-  initAudio();
-  const btn = document.getElementById('seqPlayBtn');
-  if (seqInterval) {
-    clearInterval(seqInterval);
-    seqInterval = null;
-    btn.textContent = '▶ Spustit smyčku';
-    panicStop();
-    return;
-  }
-  btn.textContent = '⏹ Zastavit smyčku';
-  const bpm = parseInt(document.getElementById('bpmInput').value) || 110;
-  const stepMs = (60 / bpm) * 1000;
-
-  seqInterval = setInterval(() => {
-    document.querySelectorAll('.seq-step').forEach(el => el.classList.remove('playing'));
-    const el = document.getElementById(`step_${currentStep}`);
-    if (el) el.classList.add('playing');
-
-    const notes = seqSteps[currentStep];
-    if (notes.length > 0) {
-      panicStop();
-      notes.forEach(item => toggleVoice(`${item.n}/${item.d}`, item.n, item.d, item.label));
-    }
-    currentStep = (currentStep + 1) % 8;
-  }, stepMs);
-}
-
-function clearSequencer() {
-  for (let i = 0; i < 8; i++) seqSteps[i] = [];
-  renderSequencer();
-}
-
-// --- EXPORT SCALA (.SCL) ---
-function exportScala() {
-  const uniqueRatios = new Map();
-  latticeRows.flat().forEach(item => {
-    let val = item.n / item.d;
-    while (val >= 2) val /= 2;
-    while (val < 1) val *= 2;
-    if (val > 1) uniqueRatios.set(val.toFixed(6), `${item.n}/${item.d}`);
-  });
-  const sorted = Array.from(uniqueRatios.entries())
-    .sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]))
-    .map(entry => entry[1]);
-  sorted.push('2/1');
-
-  let sclContent = `! harmonicka_laborator_ji.scl\n!\nCiste ladeni (13-limit Just Intonation) vygenerovano z Harmonicke Laboratore\n ${sorted.length}\n!\n`;
-  sorted.forEach(r => { sclContent += ` ${r}\n`; });
-
-  const blob = new Blob([sclContent], { type: 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'harmonicka_laborator_13limit.scl';
-  a.click();
-}
-
-// Init
-renderLattice();
-renderFretboard();
-renderSequencer();
+renderGrid();
 </script>
 </body>
 </html>
