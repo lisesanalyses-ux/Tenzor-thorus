@@ -4,15 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Torus Tonnetz Synth</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <title>Torus Tonnetz Synth v2</title>
+  <link rel="stylesheet" href="style-v2.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
-      <h1>Torus Tonnetz Synth</h1>
-      <p class="subtitle">Izomorfní tónová síť &bull; Zrcadlová osa D–A&#9837; &bull; 432 Hz Meditace</p>
+      <h1>Torus Tonnetz Synth <span class="ver">v2</span></h1>
+      <p class="subtitle">Čisté ladění (Just Intonation) &bull; Alikvotní spektrum &bull; Eulerův 3D Torus</p>
     </div>
     <div class="header-actions">
       <button id="btn-audio-init" class="btn primary">Spustit zvuk</button>
@@ -24,7 +23,7 @@
       <div class="toolbar">
         <div class="segmented" role="group" aria-label="Režim zobrazení">
           <button id="view-2d" class="seg-btn active">2D Mřížka</button>
-          <button id="view-3d" class="seg-btn">3D Toroid</button>
+          <button id="view-3d" class="seg-btn">3D Torus (Smyčky)</button>
         </div>
         <label class="toggle">
           <input type="checkbox" id="mirror-toggle" checked />
@@ -40,10 +39,47 @@
         <canvas id="tonnetz-canvas"></canvas>
         <div id="active-notes-badge" class="badge">Aktivní tóny: &mdash;</div>
       </div>
-      <p class="hint">Ovládání: Klikněte / táhněte prstem po mřížce nebo použijte klávesy Q–P, A–L, Z–M. V 3D režimu tažením otáčejte toroidem.</p>
+
+      <div class="analyzer-wrapper">
+        <div class="analyzer-header">
+          <span>Alikvotní spektrum (1f, 2f, 3f, 4f, 5f...)</span>
+          <span id="ratio-badge" class="ratio-tag">Poměr: —</span>
+        </div>
+        <canvas id="spectrum-canvas"></canvas>
+      </div>
     </section>
 
     <aside class="controls-panel">
+      <div class="card">
+        <h2>Ladění &amp; Harmonická řada</h2>
+        <div class="field">
+          <label for="intonation-select">Systém ladění</label>
+          <select id="intonation-select">
+            <option value="ji" selected>Čisté ladění (Just Intonation – alikvotní poměry)</option>
+            <option value="tet">Rovnoměrně temperované (12-TET)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="root-select">Základní tón pro čisté ladění</label>
+          <select id="root-select">
+            <option value="0" selected>C (1/1)</option>
+            <option value="2">D (1/1)</option>
+            <option value="5">F (1/1)</option>
+            <option value="7">G (1/1)</option>
+            <option value="9">A (1/1)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tuning-select">Komorní A</label>
+          <select id="tuning-select">
+            <option value="432" selected>432 Hz (Relaxační)</option>
+            <option value="440">440 Hz (Standardní)</option>
+          </select>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Nástroj &amp; Stupnice</h2>
         <div class="field">
@@ -59,9 +95,9 @@
           <label for="scale-select">Hudební stupnice</label>
           <select id="scale-select">
             <option value="chromatic">Chromatická (všechny tóny)</option>
-            <option value="major_pent">Durová pentatonika (C)</option>
-            <option value="minor_pent">Mollová pentatonika (A)</option>
-            <option value="lydian">Lydická (C)</option>
+            <option value="major_pent">Durová pentatonika</option>
+            <option value="minor_pent">Mollová pentatonika</option>
+            <option value="lydian">Lydická</option>
           </select>
         </div>
 
@@ -77,30 +113,22 @@
       </div>
 
       <div class="card">
-        <h2>Relaxace &amp; 432 Hz</h2>
+        <h2>Relaxace &amp; 3D Smyčky</h2>
         <div class="field">
           <label for="pattern-select">Harmonický patern</label>
           <div class="row">
             <select id="pattern-select">
               <option value="cmaj_am">Klidné rozklady (Cmaj7 – Am7)</option>
-              <option value="fifths">Meditativní kvinty</option>
+              <option value="fifths">Meditativní kvinty (3:2)</option>
               <option value="cosmic">Kosmický torus (Generativní)</option>
             </select>
             <button id="btn-pattern-play" class="btn accent">Přehrát</button>
           </div>
         </div>
 
-        <div class="field">
-          <label for="tuning-select">Ladění komorního A</label>
-          <select id="tuning-select">
-            <option value="432" selected>432 Hz (Relaxační)</option>
-            <option value="440">440 Hz (Standardní)</option>
-          </select>
-        </div>
-
         <label class="toggle">
           <input type="checkbox" id="drone-toggle" />
-          <span>Podkladový meditační dron (C2)</span>
+          <span>Podkladový meditační dron (1f + 3f kvinta)</span>
         </label>
 
         <div class="field">
@@ -111,16 +139,6 @@
         <div class="field">
           <label for="ocean-slider">Šumění moře: <span id="ocean-val">0</span> %</label>
           <input type="range" id="ocean-slider" min="0" max="100" value="0" />
-        </div>
-
-        <div class="field">
-          <label for="sleep-select">Časovač spánku</label>
-          <select id="sleep-select">
-            <option value="0">Vypnuto</option>
-            <option value="10">10 minut</option>
-            <option value="20">20 minut</option>
-            <option value="30">30 minut</option>
-          </select>
         </div>
       </div>
 
@@ -139,6 +157,6 @@
     </aside>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app-v2.js"></script>
 </body>
 </html>
