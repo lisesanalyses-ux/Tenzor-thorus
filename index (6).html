@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>Torus Tonnetz Synth</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Torus Tonnetz Synth</h1>
+      <p class="subtitle">Izomorfní tónová síť &bull; Zrcadlová osa D–A&#9837; &bull; 432 Hz Meditace</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-audio-init" class="btn primary">Spustit zvuk</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="canvas-panel">
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="Režim zobrazení">
+          <button id="view-2d" class="seg-btn active">2D Mřížka</button>
+          <button id="view-3d" class="seg-btn">3D Toroid</button>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="mirror-toggle" checked />
+          <span>Zrcadlení D–A&#9837;</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chord-mode-toggle" />
+          <span>Trojzvuky (Akordy)</span>
+        </label>
+      </div>
+
+      <div class="canvas-wrapper">
+        <canvas id="tonnetz-canvas"></canvas>
+        <div id="active-notes-badge" class="badge">Aktivní tóny: &mdash;</div>
+      </div>
+      <p class="hint">Ovládání: Klikněte / táhněte prstem po mřížce nebo použijte klávesy Q–P, A–L, Z–M. V 3D režimu tažením otáčejte toroidem.</p>
+    </section>
+
+    <aside class="controls-panel">
+      <div class="card">
+        <h2>Nástroj &amp; Stupnice</h2>
+        <div class="field">
+          <label for="instrument-select">Zvukový rejstřík</label>
+          <select id="instrument-select">
+            <option value="harp">Harfa (Jemný drnk)</option>
+            <option value="bowl">Tibetská mísa (Alikvotní dozvuk)</option>
+            <option value="epiano">Elektrické piano (Teplé)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="scale-select">Hudební stupnice</label>
+          <select id="scale-select">
+            <option value="chromatic">Chromatická (všechny tóny)</option>
+            <option value="major_pent">Durová pentatonika (C)</option>
+            <option value="minor_pent">Mollová pentatonika (A)</option>
+            <option value="lydian">Lydická (C)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reverb-slider">Dozvuk (Reverb): <span id="reverb-val">45</span> %</label>
+          <input type="range" id="reverb-slider" min="0" max="100" value="45" />
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="arp-toggle" />
+          <span>Arpeggiator (rozklad tónů)</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Relaxace &amp; 432 Hz</h2>
+        <div class="field">
+          <label for="pattern-select">Harmonický patern</label>
+          <div class="row">
+            <select id="pattern-select">
+              <option value="cmaj_am">Klidné rozklady (Cmaj7 – Am7)</option>
+              <option value="fifths">Meditativní kvinty</option>
+              <option value="cosmic">Kosmický torus (Generativní)</option>
+            </select>
+            <button id="btn-pattern-play" class="btn accent">Přehrát</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tuning-select">Ladění komorního A</label>
+          <select id="tuning-select">
+            <option value="432" selected>432 Hz (Relaxační)</option>
+            <option value="440">440 Hz (Standardní)</option>
+          </select>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="drone-toggle" />
+          <span>Podkladový meditační dron (C2)</span>
+        </label>
+
+        <div class="field">
+          <label for="rain-slider">Déšť: <span id="rain-val">0</span> %</label>
+          <input type="range" id="rain-slider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="field">
+          <label for="ocean-slider">Šumění moře: <span id="ocean-val">0</span> %</label>
+          <input type="range" id="ocean-slider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="field">
+          <label for="sleep-select">Časovač spánku</label>
+          <select id="sleep-select">
+            <option value="0">Vypnuto</option>
+            <option value="10">10 minut</option>
+            <option value="20">20 minut</option>
+            <option value="30">30 minut</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Looper &amp; Export</h2>
+        <div class="btn-group">
+          <button id="btn-loop-rec" class="btn danger">&#9679; Nahrát smyčku</button>
+          <button id="btn-loop-play" class="btn">&#9654; Přehrát</button>
+          <button id="btn-loop-clear" class="btn">Smazat</button>
+        </div>
+        <div class="btn-group" style="margin-top: 8px;">
+          <button id="btn-export-midi" class="btn secondary">Stáhnout MIDI</button>
+          <button id="btn-export-wav" class="btn secondary">Exportovat WAV</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
