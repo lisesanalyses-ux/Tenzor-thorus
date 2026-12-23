@@ -1,4 +1,4 @@
-// Torus Tonnetz Synth - Audio Engine, Isomorphic Grid, 3D Torus, Looper & MIDI/WAV Export
+// Torus Tonnetz Synth v2 - Just Intonation, Harmonic Spectrum Analyzer & Euler 3D Torus Loops
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const SCALES = {
@@ -8,7 +8,22 @@ const SCALES = {
   lydian: [0, 2, 4, 6, 7, 9, 11]
 };
 
-// Zrcadlová osa D (2) - Ab (8): n_mirror = (4 - n) mod 12
+// Celočíselné poměry čistého ladění (Just Intonation) odvozené z alikvotní řady
+const JI_RATIOS = [
+  { num: 1, den: 1, label: "1:1 (Prima)" },
+  { num: 16, den: 15, label: "16:15 (Malá sekunda)" },
+  { num: 9, den: 8, label: "9:8 (Velká sekunda)" },
+  { num: 6, den: 5, label: "6:5 (Malá tercie)" },
+  { num: 5, den: 4, label: "5:4 (Velká tercie)" },
+  { num: 4, den: 3, label: "4:3 (Čistá kvarta)" },
+  { num: 45, den: 32, label: "45:32 (Tritón)" },
+  { num: 3, den: 2, label: "3:2 (Čistá kvinta)" },
+  { num: 8, den: 5, label: "8:5 (Malá sexta)" },
+  { num: 5, den: 3, label: "5:3 (Velká sexta)" },
+  { num: 9, den: 5, label: "9:5 (Malá septima)" },
+  { num: 15, den: 8, label: "15:8 (Velká septima)" }
+];
+
 function getMirrorNoteClass(pitchClass) {
   return ((4 - pitchClass) % 12 + 12) % 12;
 }
@@ -16,18 +31,20 @@ function getMirrorNoteClass(pitchClass) {
 function getMirrorMidi(midi) {
   const octave = Math.floor(midi / 12);
   const pc = midi % 12;
-  const mirrorPc = getMirrorNoteClass(pc);
-  return octave * 12 + mirrorPc;
+  return octave * 12 + getMirrorNoteClass(pc);
 }
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.analyser = null;
     this.convolver = null;
     this.dryGain = null;
     this.wetGain = null;
     this.a4 = 432;
+    this.intonation = "ji";
+    this.rootPc = 0;
     this.instrument = "harp";
     this.droneNodes = null;
     this.rainGain = null;
@@ -45,6 +62,10 @@ class SoundEngine {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = 0.75;
 
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 2048;
+    this.analyser.smoothingTimeConstant = 0.85;
+
     this.dryGain = this.ctx.createGain();
     this.dryGain.gain.value = 0.7;
 
@@ -57,7 +78,8 @@ class SoundEngine {
     this.dryGain.connect(this.masterGain);
     this.wetGain.connect(this.convolver);
     this.convolver.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    this.masterGain.connect(this.analyser);
+    this.analyser.connect(this.ctx.destination);
 
     this.initAmbientNoise();
   }
@@ -83,7 +105,22 @@ class SoundEngine {
   }
 
   midiToFreq(midi) {
-    return this.a4 * Math.pow(2, (midi - 69) / 12);
+    if (this.intonation === "tet") {
+      return this.a4 * Math.pow(2, (midi - 69) / 12);
+    }
+    const rootMidi4 = 60 + this.rootPc;
+    const rootFreq4 = this.a4 * Math.pow(2, (rootMidi4 - 69) / 12);
+    const semitoneDiff = midi - rootMidi4;
+    const octaveShift = Math.floor(semitoneDiff / 12);
+    const step = ((semitoneDiff % 12) + 12) % 12;
+    const ratioObj = JI_RATIOS[step];
+    return rootFreq4 * Math.pow(2, octaveShift) * (ratioObj.num / ratioObj.den);
+  }
+
+  getIntervalLabel(midi) {
+    const rootMidi4 = 60 + this.rootPc;
+    const step = (((midi - rootMidi4) % 12) + 12) % 12;
+    return JI_RATIOS[step].label;
   }
 
   playNote(midi, duration = 1.6, timeOffset = 0, targetCtx = null, targetDest = null) {
@@ -98,49 +135,60 @@ class SoundEngine {
 
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
+    const osc3 = ctx.createOscillator();
 
     if (this.instrument === "harp") {
       osc1.type = "triangle";
       osc2.type = "sine";
+      osc3.type = "sine";
       osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2, now);
-      filter.frequency.setValueAtTime(freq * 4, now);
+      osc2.frequency.setValueAtTime(freq * 2, now); // 2f oktáva
+      osc3.frequency.setValueAtTime(freq * 3, now); // 3f kvinta
+      filter.frequency.setValueAtTime(freq * 4.5, now);
       filter.frequency.exponentialRampToValueAtTime(Math.max(120, freq * 1.2), now + duration);
 
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.28, now + 0.015);
+      env.gain.linearRampToValueAtTime(0.26, now + 0.015);
       env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     } else if (this.instrument === "bowl") {
       osc1.type = "sine";
       osc2.type = "sine";
+      osc3.type = "sine";
       osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2.756, now); // Alikvotní tón mísy
-      filter.frequency.setValueAtTime(2400, now);
+      osc2.frequency.setValueAtTime(freq * 2.756, now);
+      osc3.frequency.setValueAtTime(freq * 5.404, now);
+      filter.frequency.setValueAtTime(2600, now);
 
       const dur = duration * 1.8;
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.22, now + 0.12);
+      env.gain.linearRampToValueAtTime(0.2, now + 0.12);
       env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       duration = dur;
     } else {
       osc1.type = "sine";
       osc2.type = "triangle";
+      osc3.type = "sine";
       osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 1.003, now);
-      filter.frequency.setValueAtTime(1600, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      osc3.frequency.setValueAtTime(freq * 4, now);
+      filter.frequency.setValueAtTime(1700, now);
 
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.24, now + 0.03);
+      env.gain.linearRampToValueAtTime(0.22, now + 0.03);
       env.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.2);
       duration *= 1.2;
     }
 
-    const subGain = ctx.createGain();
-    subGain.gain.value = 0.35;
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.28;
+    const g3 = ctx.createGain();
+    g3.gain.value = 0.12;
 
     osc1.connect(filter);
-    osc2.connect(subGain);
-    subGain.connect(filter);
+    osc2.connect(g2);
+    g2.connect(filter);
+    osc3.connect(g3);
+    g3.connect(filter);
     filter.connect(env);
 
     if (targetDest) {
@@ -152,15 +200,17 @@ class SoundEngine {
 
     osc1.start(now);
     osc2.start(now);
+    osc3.start(now);
     osc1.stop(now + duration + 0.05);
     osc2.stop(now + duration + 0.05);
+    osc3.stop(now + duration + 0.05);
   }
 
   toggleDrone(enabled) {
     this.init();
     const now = this.ctx.currentTime;
     if (enabled && !this.droneNodes) {
-      const freq = this.midiToFreq(36); // C2
+      const freq = this.midiToFreq(36 + this.rootPc);
       const osc1 = this.ctx.createOscillator();
       const osc2 = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -169,7 +219,7 @@ class SoundEngine {
       osc1.type = "sine";
       osc2.type = "triangle";
       osc1.frequency.value = freq;
-      osc2.frequency.value = freq * 1.5; // Kvinta G2
+      osc2.frequency.value = freq * 1.5; // Čistá kvinta 3:2
       filter.type = "lowpass";
       filter.frequency.value = 260;
 
@@ -209,7 +259,6 @@ class SoundEngine {
       out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.15;
     }
 
-    // Déšť
     const rainSrc = this.ctx.createBufferSource();
     rainSrc.buffer = noiseBuffer;
     rainSrc.loop = true;
@@ -223,7 +272,6 @@ class SoundEngine {
     this.rainGain.connect(this.masterGain);
     rainSrc.start();
 
-    // Moře (modulovaný lowpass)
     const oceanSrc = this.ctx.createBufferSource();
     oceanSrc.buffer = noiseBuffer;
     oceanSrc.loop = true;
@@ -255,10 +303,9 @@ class SoundEngine {
   }
 }
 
-// MIDI Binární generátor (Standard MIDI File Format 0)
 function exportMidiFile(events) {
   const ticksPerQuarter = 480;
-  const tempoMicros = 500000; // 120 BPM
+  const tempoMicros = 500000;
   const trackBytes = [];
 
   function writeVarLen(val) {
@@ -276,7 +323,6 @@ function exportMidiFile(events) {
     return bytes;
   }
 
-  // Tempo meta event
   trackBytes.push(0x00, 0xff, 0x51, 0x03, (tempoMicros >> 16) & 0xff, (tempoMicros >> 8) & 0xff, tempoMicros & 0xff);
 
   const flatEvents = [];
@@ -294,20 +340,19 @@ function exportMidiFile(events) {
     trackBytes.push(...writeVarLen(delta), ev.type, ev.note & 0x7f, ev.vel & 0x7f);
   });
 
-  // End of track
   trackBytes.push(0x00, 0xff, 0x2f, 0x00);
 
   const header = [
-    0x4d, 0x54, 0x68, 0x64, // MThd
+    0x4d, 0x54, 0x68, 0x64,
     0x00, 0x00, 0x00, 0x06,
-    0x00, 0x00,             // Format 0
-    0x00, 0x01,             // 1 Track
+    0x00, 0x00,
+    0x00, 0x01,
     (ticksPerQuarter >> 8) & 0xff, ticksPerQuarter & 0xff
   ];
 
   const len = trackBytes.length;
   const trackHeader = [
-    0x4d, 0x54, 0x72, 0x6b, // MTrk
+    0x4d, 0x54, 0x72, 0x6b,
     (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff
   ];
 
@@ -316,12 +361,11 @@ function exportMidiFile(events) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "torus-tonnetz-session.mid";
+  a.download = "torus-tonnetz-v2.mid";
   a.click();
   URL.revokeObjectURL(url);
 }
 
-// Offline WAV Export
 async function exportWavFile(soundEngine, events) {
   if (!events.length) return;
   const totalDuration = Math.max(...events.map(e => e.time + (e.duration || 1.2))) + 1.5;
@@ -337,7 +381,7 @@ async function exportWavFile(soundEngine, events) {
   const url = URL.createObjectURL(wavBlob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "torus-tonnetz-session.wav";
+  a.download = "torus-tonnetz-v2.wav";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -378,10 +422,11 @@ function audioBufferToWav(buffer) {
   return new Blob([arrayBuffer], { type: "audio/wav" });
 }
 
-// Hlavní UI & Vizualizace (2D Tonnetz + 3D Toroid)
 const engine = new SoundEngine();
 const canvas = document.getElementById("tonnetz-canvas");
 const ctx = canvas.getContext("2d");
+const specCanvas = document.getElementById("spectrum-canvas");
+const specCtx = specCanvas.getContext("2d");
 
 let viewMode = "2d";
 let activePitchClasses = new Set();
@@ -400,6 +445,12 @@ function resizeCanvas() {
   canvas.width = rect.width * window.devicePixelRatio;
   canvas.height = rect.height * window.devicePixelRatio;
   ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+
+  const sRect = specCanvas.getBoundingClientRect();
+  specCanvas.width = sRect.width * window.devicePixelRatio;
+  specCanvas.height = sRect.height * window.devicePixelRatio;
+  specCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+
   buildHexGrid();
 }
 
@@ -407,7 +458,7 @@ function buildHexGrid() {
   hexCells = [];
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
-  const radius = Math.max(26, Math.min(w, h) / 14);
+  const radius = Math.max(25, Math.min(w, h) / 13);
   const dx = radius * Math.sqrt(3);
   const dy = radius * 1.5;
 
@@ -423,11 +474,10 @@ function buildHexGrid() {
       const x = w / 2 + q * dx + (rowOffset % 2 !== 0 ? dx / 2 : 0);
       const y = h / 2 + rowOffset * dy;
 
-      // Tonnetz intervalové mapování: horizontálně kvinty (+7), diagonálně velké tercie (+4)
       const semitoneOffset = q * 7 + rowOffset * 4;
       const midi = 60 + semitoneOffset;
       const pitchClass = ((midi % 12) + 12) % 12;
-      hexCells.push({ x, y, r: radius, midi, pitchClass, q, row: rowOffset });
+      hexCells.push({ x, y, r: radius, midi, pitchClass });
     }
   }
 }
@@ -438,15 +488,17 @@ function triggerTone(midi) {
   const chordMode = document.getElementById("chord-mode-toggle").checked;
   const arpEnabled = document.getElementById("arp-toggle").checked;
 
+  document.getElementById("ratio-badge").textContent = "Poměr: " + engine.getIntervalLabel(midi);
+
   const notesToPlay = [midi];
   if (chordMode) {
-    notesToPlay.push(midi + 4, midi + 7); // Durový trojzvuk
+    notesToPlay.push(midi + 4, midi + 7);
   }
   if (mirrorEnabled) {
     const mirrorBase = getMirrorMidi(midi);
     notesToPlay.push(mirrorBase);
     if (chordMode) {
-      notesToPlay.push(mirrorBase - 4, mirrorBase - 7); // Zrcadlový mollový trojzvuk
+      notesToPlay.push(mirrorBase - 4, mirrorBase - 7);
     }
   }
 
@@ -492,9 +544,9 @@ function draw2D() {
   const selectedScale = SCALES[document.getElementById("scale-select").value];
 
   hexCells.forEach(cell => {
-    const inScale = selectedScale.includes(cell.pitchClass);
+    const inScale = selectedScale.includes((cell.pitchClass - engine.rootPc + 12) % 12);
     const isActive = activePitchClasses.has(cell.pitchClass);
-    const isMirrorAxis = cell.pitchClass === 2 || cell.pitchClass === 8; // D a Ab
+    const isMirrorAxis = cell.pitchClass === 2 || cell.pitchClass === 8;
 
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -529,6 +581,21 @@ function draw2D() {
   });
 }
 
+// 3D Torus s Eulerovými smyčkami (Kvinty 3:2, Velké tercie 5:4, Malé tercie 6:5)
+function project3D(u, v, cx, cy, R, r) {
+  const x = (R + r * Math.cos(v)) * Math.cos(u);
+  const y = (R + r * Math.cos(v)) * Math.sin(u);
+  const z = r * Math.sin(v);
+
+  const y1 = y * Math.cos(rotX) - z * Math.sin(rotX);
+  const z1 = y * Math.sin(rotX) + z * Math.cos(rotX);
+  const x2 = x * Math.cos(rotY) + z1 * Math.sin(rotY);
+  const z2 = -x * Math.sin(rotY) + z1 * Math.cos(rotY);
+
+  const scale = 420 / (420 + z2);
+  return { px: cx + x2 * scale, py: cy + y1 * scale, z: z2, scale };
+}
+
 function draw3DTorus() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -539,9 +606,51 @@ function draw3DTorus() {
   const R = Math.min(w, h) * 0.28;
   const r = Math.min(w, h) * 0.13;
 
-  const stepsU = 24;
-  const stepsV = 12;
+  // 1. Zlatá smyčka kvint (3:2) kolem hlavního obvodu toru (12 kroků)
+  ctx.beginPath();
+  for (let k = 0; k <= 48; k++) {
+    const t = (k / 48) * Math.PI * 2;
+    const p = project3D(t, t * 1, cx, cy, R, r);
+    if (k === 0) ctx.moveTo(p.px, p.py);
+    else ctx.lineTo(p.px, p.py);
+  }
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
+  // 2. Azurové smyčky velkých tercií (5:4) - 4 uzavřené kružnice
+  for (let m = 0; m < 4; m++) {
+    ctx.beginPath();
+    const uFixed = (m / 4) * Math.PI * 2;
+    for (let s = 0; s <= 32; s++) {
+      const v = (s / 32) * Math.PI * 2;
+      const p = project3D(uFixed, v, cx, cy, R, r);
+      if (s === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+
+  // 3. Purpurové smyčky malých tercií (6:5) - 3 uzavřené kružnice
+  for (let n = 0; n < 3; n++) {
+    ctx.beginPath();
+    const vFixed = (n / 3) * Math.PI * 2;
+    for (let s = 0; s <= 48; s++) {
+      const u = (s / 48) * Math.PI * 2;
+      const p = project3D(u, vFixed, cx, cy, R, r);
+      if (s === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = "rgba(244, 114, 182, 0.25)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+
+  // 4. Uzly tónové sítě na povrchu toru
+  const stepsU = 12;
+  const stepsV = 12;
   for (let i = 0; i < stepsU; i++) {
     const u = (i / stepsU) * Math.PI * 2;
     for (let j = 0; j < stepsV; j++) {
@@ -550,37 +659,59 @@ function draw3DTorus() {
       const isActive = activePitchClasses.has(pitchClass);
       const isMirrorAxis = pitchClass === 2 || pitchClass === 8;
 
-      let x = (R + r * Math.cos(v)) * Math.cos(u);
-      let y = (R + r * Math.cos(v)) * Math.sin(u);
-      let z = r * Math.sin(v);
-
-      // Rotace kolem X a Y
-      const y1 = y * Math.cos(rotX) - z * Math.sin(rotX);
-      const z1 = y * Math.sin(rotX) + z * Math.cos(rotX);
-      const x2 = x * Math.cos(rotY) + z1 * Math.sin(rotY);
-      const z2 = -x * Math.sin(rotY) + z1 * Math.cos(rotY);
-
-      const scale = 420 / (420 + z2);
-      const px = cx + x2 * scale;
-      const py = cy + y1 * scale;
-
+      const p = project3D(u, v, cx, cy, R, r);
       ctx.beginPath();
-      ctx.arc(px, py, isActive ? 7 * scale : 3.5 * scale, 0, Math.PI * 2);
+      ctx.arc(p.px, p.py, isActive ? 7.5 * p.scale : 3.4 * p.scale, 0, Math.PI * 2);
       if (isActive) {
         ctx.fillStyle = "#38bdf8";
       } else if (isMirrorAxis) {
         ctx.fillStyle = "#f472b6";
       } else {
-        ctx.fillStyle = z2 < 0 ? "rgba(148, 163, 184, 0.7)" : "rgba(71, 85, 105, 0.3)";
+        ctx.fillStyle = p.z < 0 ? "rgba(226, 232, 240, 0.75)" : "rgba(71, 85, 105, 0.3)";
       }
       ctx.fill();
 
-      if (isActive && z2 < 40) {
+      if (isActive && p.z < 45) {
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 11px system-ui, sans-serif";
-        ctx.fillText(NOTE_NAMES[pitchClass], px, py - 10);
+        ctx.fillText(NOTE_NAMES[pitchClass], p.px, p.py - 10);
       }
     }
+  }
+
+  // Legenda 3D smyček
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.fillStyle = "#fbbf24";
+  ctx.fillText("— Smyčka kvint (3:2)", 14, 20);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText("— Velké tercie (5:4)", 14, 36);
+  ctx.fillStyle = "#f472b6";
+  ctx.fillText("— Malé tercie (6:5) & osa D–Ab", 14, 52);
+}
+
+function drawSpectrum() {
+  const w = specCanvas.clientWidth;
+  const h = specCanvas.clientHeight;
+  specCtx.clearRect(0, 0, w, h);
+
+  if (!engine.analyser) {
+    specCtx.fillStyle = "#475569";
+    specCtx.font = "12px system-ui, sans-serif";
+    specCtx.fillText("Klikněte na libovolný tón pro zobrazení alikvotní řady (1f, 2f, 3f...)", 10, h / 2 + 4);
+    return;
+  }
+
+  const freqData = new Uint8Array(engine.analyser.frequencyBinCount);
+  engine.analyser.getByteFrequencyData(freqData);
+
+  const bars = 96;
+  const barW = w / bars;
+  for (let i = 0; i < bars; i++) {
+    const val = freqData[i * 2] / 255;
+    const barH = val * (h - 8);
+    const hue = 195 + (i / bars) * 90;
+    specCtx.fillStyle = `hsla(${hue}, 85%, 60%, 0.85)`;
+    specCtx.fillRect(i * barW, h - barH, barW - 1.5, barH);
   }
 }
 
@@ -591,10 +722,10 @@ function renderLoop() {
     if (!isDragging) rotY += 0.004;
     draw3DTorus();
   }
+  drawSpectrum();
   requestAnimationFrame(renderLoop);
 }
 
-// Interakce myší / dotykem
 canvas.addEventListener("pointerdown", e => {
   const rect = canvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
@@ -625,7 +756,6 @@ window.addEventListener("pointerup", () => {
   isDragging = false;
 });
 
-// Klávesnice Q-P, A-L, Z-M
 const KEY_MAP = "zsxdcvgbhnjmq2w3er5t6y7ui9o0p";
 window.addEventListener("keydown", e => {
   if (e.repeat) return;
@@ -633,7 +763,6 @@ window.addEventListener("keydown", e => {
   if (idx !== -1) triggerTone(48 + idx);
 });
 
-// UI Ovládací prvky
 document.getElementById("btn-audio-init").addEventListener("click", () => engine.init());
 
 document.getElementById("view-2d").addEventListener("click", e => {
@@ -646,6 +775,14 @@ document.getElementById("view-3d").addEventListener("click", e => {
   viewMode = "3d";
   e.target.classList.add("active");
   document.getElementById("view-2d").classList.remove("active");
+});
+
+document.getElementById("intonation-select").addEventListener("change", e => {
+  engine.intonation = e.target.value;
+});
+
+document.getElementById("root-select").addEventListener("change", e => {
+  engine.rootPc = Number(e.target.value);
 });
 
 document.getElementById("instrument-select").addEventListener("change", e => {
@@ -675,7 +812,6 @@ document.getElementById("ocean-slider").addEventListener("input", e => {
   engine.setAmbient("ocean", Number(e.target.value) / 100);
 });
 
-// Relaxační paterny
 document.getElementById("btn-pattern-play").addEventListener("click", e => {
   engine.init();
   if (patternTimer) {
@@ -697,27 +833,11 @@ document.getElementById("btn-pattern-play").addEventListener("click", e => {
     const midi = mode === "cosmic"
       ? seq[Math.floor(Math.random() * seq.length)]
       : seq[step % seq.length];
-    triggerTone(midi);
+    triggerTone(midi + engine.rootPc);
     step++;
   }, 650);
 });
 
-// Časovač spánku
-let sleepTimeout = null;
-document.getElementById("sleep-select").addEventListener("change", e => {
-  if (sleepTimeout) clearTimeout(sleepTimeout);
-  const mins = Number(e.target.value);
-  if (mins > 0) {
-    sleepTimeout = setTimeout(() => {
-      if (patternTimer) clearInterval(patternTimer);
-      engine.toggleDrone(false);
-      engine.setAmbient("rain", 0);
-      engine.setAmbient("ocean", 0);
-    }, mins * 60 * 1000);
-  }
-});
-
-// Looper & Export
 document.getElementById("btn-loop-rec").addEventListener("click", e => {
   isRecording = !isRecording;
   if (isRecording) {
@@ -748,10 +868,6 @@ document.getElementById("btn-export-midi").addEventListener("click", () => {
 document.getElementById("btn-export-wav").addEventListener("click", () => {
   if (recordedEvents.length) exportWavFile(engine, recordedEvents);
 });
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js").catch(() => {});
-}
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
